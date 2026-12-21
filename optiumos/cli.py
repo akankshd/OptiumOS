@@ -6,7 +6,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from optiumos import analyze, demo, doctor, explain_run, explainer, export, fetch, ranker, replay
+from optiumos import analyze, demo, doctor, explain_run, explainer, export, fetch, ranker, replay, summarize
 from optiumos import config as config_file
 from optiumos.config import Config
 from optiumos.gitrepo import GitError, run_git
@@ -191,6 +191,23 @@ def run_explain(config: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_summarize(config: Config, args: argparse.Namespace) -> int:
+    api_key = explainer.load_api_key(config.llm["api_key_variable"])
+    saved = export.read_json("current.json")
+    if not api_key or saved is None:
+        print("Needs an API key and the output of `optiumos find`", file=sys.stderr)
+        return 1
+    model = config.llm["summary_model"]
+    provider = explainer.Gemini({**config.llm, "model": model}, api_key)
+    previous = export.read_json("summaries.json") or {"summaries": {}}
+    done = summarize.summarize(provider, saved["fixes"], previous["summaries"])
+    path = export.write_json(
+        "summaries.json", {"label": explainer.LABEL, "model": model, "summaries": done}
+    )
+    print(f"{len(done)} of {len(saved['fixes'])} fixes summarized. Saved to {path}")
+    return 0
+
+
 def run_export_patches(config: Config, args: argparse.Namespace) -> int:
     """Save clean fixes as patches for the build check, which runs on Linux."""
     history = History(config)
@@ -250,6 +267,7 @@ def main(argv: list[str] | None = None) -> int:
     add("tune", run_tune, "tune weights on earlier replay dates")
     add_date_arguments(add("conflicts", run_conflicts, "collect conflicts for the explainer"))
     add("explain", run_explain, "explain the collected conflicts with an LLM")
+    add("summarize", run_summarize, "write short plain-English summaries with an LLM")
     patches = add("export-patches", run_export_patches, "save clean fixes for the build check")
     patches.add_argument("--limit", type=int, default=15)
 

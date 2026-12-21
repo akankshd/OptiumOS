@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -18,6 +19,7 @@ from optiumos.config import Config
 LABEL = "AI suggestion, needs human review"
 MAX_PROMPT_CHARS = 60_000
 MAX_OUTPUT_TOKENS = 16_000
+RETRY_WAITS = (5, 15, 30, 60, 120)  # seconds, when the service is busy
 
 INSTRUCTIONS = """You help backport Linux kernel fixes to an older branch.
 A cherry-pick of the fix below conflicts. Explain why, and suggest an adapted patch.
@@ -59,6 +61,21 @@ class Gemini:
         # A token is at least about 2 characters of code, so this overestimates.
         return len(prompt) / 2 * self.input_price + MAX_OUTPUT_TOKENS * self.output_price
 
+    def send(self, request: urllib.request.Request) -> dict:
+        for wait in (*RETRY_WAITS, None):
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response:
+                    return json.load(response)
+            except urllib.error.HTTPError as error:
+                message = f"HTTP {error.code}: {error.read().decode()[:300]}"
+                if error.code not in (429, 503) or wait is None:
+                    raise ExplainerError(message) from None
+            except (urllib.error.URLError, TimeoutError) as error:
+                if wait is None:
+                    raise ExplainerError(f"request failed: {error}") from None
+            time.sleep(wait)
+        raise ExplainerError("no answer")
+
     def ask(self, prompt: str) -> tuple[str, float]:
         request = urllib.request.Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/{self.name}:generateContent",
@@ -73,13 +90,7 @@ class Gemini:
             ).encode(),
             headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
         )
-        try:
-            with urllib.request.urlopen(request, timeout=300) as response:
-                reply = json.load(response)
-        except urllib.error.HTTPError as error:
-            raise ExplainerError(f"HTTP {error.code}: {error.read().decode()[:300]}") from None
-        except (urllib.error.URLError, TimeoutError) as error:
-            raise ExplainerError(f"request failed: {error}") from None
+        reply = self.send(request)
 
         usage = reply.get("usageMetadata", {})
         written = usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0)
