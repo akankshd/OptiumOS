@@ -71,18 +71,11 @@ def compile_patch(entry: dict) -> dict:
     return {**record, "status": "compiled", "detail": "Built with x86 defconfig plus Bluetooth."}
 
 
-def boot(entries: list[dict]) -> dict:
-    """Apply every fix that compiled, where they fit together, and boot the result."""
-    used = 0
-    for entry in entries:
-        used += run("git", "apply", str(PATCHES / f"{entry['sha']}.patch")).returncode == 0
-    built = run("make", JOBS, "bzImage")
-    if built.returncode:
-        return {"status": "build failed", "detail": first_error(built.stdout), "patches": used}
-
+def make_initramfs() -> Path:
+    """A tiny root file system that reports success and powers off."""
     root = KERNEL.parent / "initramfs"
-    (root / "bin").mkdir(parents=True, exist_ok=True)
-    (root / "proc").mkdir(exist_ok=True)
+    for folder in ("bin", "proc"):
+        (root / folder).mkdir(parents=True, exist_ok=True)
     shutil.copy("/bin/busybox", root / "bin" / "busybox")
     init = root / "init"
     init.write_text(
@@ -96,26 +89,35 @@ def boot(entries: list[dict]) -> dict:
     files = "\n".join(str(p.relative_to(root)) for p in [root, *root.rglob("*")])
     with open(image, "wb") as out:
         subprocess.run(
-            ["cpio", "-o", "-H", "newc", "--quiet"], cwd=root, input=files.encode(),
-            stdout=out, check=True,
-        )  # fmt: skip
+            ["cpio", "-o", "-H", "newc", "--quiet"],
+            cwd=root,
+            input=files.encode(),
+            stdout=out,
+            check=True,
+        )
+    return image
+
+
+def boot(name: str) -> dict:
+    """Build and boot whatever is in the source tree now."""
+    built = run("make", JOBS, "bzImage")
+    if built.returncode:
+        return {"status": "build failed", "detail": first_error(built.stdout)}
     try:
         log = run(
-            "qemu-system-x86_64", "-m", "1G", "-nographic", "-no-reboot",
-            "-kernel", "arch/x86/boot/bzImage", "-initrd", str(image),
-            "-append", "console=ttyS0 panic=-1", timeout=600,
-        ).stdout  # fmt: skip
-    except subprocess.TimeoutExpired:
-        return {"status": "timed out", "detail": "No result after 10 minutes.", "patches": used}
-    line = next((x.strip() for x in log.splitlines() if x.startswith(BOOT_MESSAGE)), None)
-    if line is None:
-        return {"status": "failed", "detail": log[-500:], "patches": used}
-    version = line.split()[-1]
-    return {
-        "status": "booted",
-        "detail": f"Linux {version} with {used} fixes reached userspace in QEMU.",
-        "patches": used,
-    }
+            *("qemu-system-x86_64", "-m", "2G", "-cpu", "max", "-nographic", "-no-reboot"),
+            *("-kernel", "arch/x86/boot/bzImage", "-initrd", str(make_initramfs())),
+            *("-append", "console=ttyS0 earlyprintk=serial,ttyS0,115200 panic=-1"),
+            timeout=900,
+        ).stdout
+    except subprocess.TimeoutExpired as error:
+        log = (error.stdout or b"").decode(errors="replace")
+    print(f"--- {name} boot log ---\n{log[-6000:]}", flush=True)
+    found = re.search(rf"{BOOT_MESSAGE} (\S+)", log)
+    if not found:
+        text = re.sub(r"[^\x20-\x7e\n]", "", log)
+        return {"status": "failed", "detail": text[-1500:]}
+    return {"status": "booted", "detail": f"Linux {found[1]} reached userspace in QEMU."}
 
 
 def main() -> None:
@@ -128,8 +130,13 @@ def main() -> None:
     for entry in manifest["patches"]:
         results.append(compile_patch(entry))
         print(results[-1], flush=True)
-    good = {r["sha"] for r in results if r["status"] == "compiled"}
-    booted = boot([e for e in manifest["patches"] if e["sha"] in good])
+    good = [r["sha"] for r in results if r["status"] == "compiled"]
+    # Boot without the fixes first, so a failure can be blamed on the right thing.
+    unpatched = boot("unpatched")
+    used = 0
+    for sha in good:
+        used += run("git", "apply", str(PATCHES / f"{sha}.patch")).returncode == 0
+    booted = {**boot("patched"), "patches": used, "unpatched": unpatched}
     print(booted)
     record = {"target_sha": manifest["target_sha"], "results": results, "boot": booted}
     (ROOT / "results" / "build.json").write_text(json.dumps(record, indent=1) + "\n")
