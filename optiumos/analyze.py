@@ -34,7 +34,7 @@ def analyze(
     fixes = []
     for order, decision in enumerate(d for d in decisions if d.kept):
         commit = decision.commit
-        result = tester.cherry_pick(history.repo, view.sha, commit.sha)
+        result = tester.cached_cherry_pick(history.repo, view.sha, commit.sha)
         files, changed_lines = tester.changed_files(history.repo, commit.sha)
         found = ranker.signals(commit, result.status, changed_lines, cves)
         # Conflicts may only exist because an earlier missing fix is needed first.

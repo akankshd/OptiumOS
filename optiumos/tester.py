@@ -1,6 +1,7 @@
 """Simulates cherry-picks without a working copy."""
 
-from dataclasses import dataclass, field
+import json
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from optiumos import gitrepo
@@ -15,6 +16,18 @@ class TestResult:
     files: list[str] = field(default_factory=list)
     hunks: dict[str, str] = field(default_factory=dict)
     message: str = ""
+
+
+def cached_cherry_pick(repo: Path, target: str, fix: str) -> TestResult:
+    """Reuse earlier results, which never change for the same two commits. Errors are retried."""
+    path = repo.parent / "merge-cache" / target / f"{fix}.json"
+    if path.exists():
+        return TestResult(**json.loads(path.read_text()))
+    result = cherry_pick(repo, target, fix)
+    if result.status != "error":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(asdict(result)))
+    return result
 
 
 def cherry_pick(repo: Path, target: str, fix: str) -> TestResult:
