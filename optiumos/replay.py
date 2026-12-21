@@ -38,7 +38,9 @@ def find_backports(
     landed = set(gitrepo.rev_list(history.repo, f"{view.sha}..{later_target}"))
     picks = set(gitrepo.rev_list(history.repo, "--first-parent", f"{view.sha}..{later_target}"))
     new_commits = [
-        c for c in history.target_commits if c.sha in landed and c.sha in history.target_in_subsystem
+        c
+        for c in history.target_commits
+        if c.sha in landed and c.sha in history.target_in_subsystem
     ]
     new = TargetView(later_target, new_commits, history.target_patch_ids)
 
@@ -177,9 +179,7 @@ def summarize(dates: list[dict]) -> dict:
         )
 
     def add_up(key: str) -> dict:
-        return {
-            name: sum(d[key][name] for d in dates) for name in (dates[0][key] if dates else {})
-        }
+        return {name: sum(d[key][name] for d in dates) for name in (dates[0][key] if dates else {})}
 
     recall = {}
     for name in dates[0]["finder_recall"] if dates else {}:
@@ -255,6 +255,7 @@ def tune(train: list[dict], default: dict[str, float]) -> dict[str, float]:
 
 def similarity(ours: str, theirs: str) -> float:
     """How alike two diffs are, comparing only added and removed lines. 1.0 is identical."""
+
     def changes(diff: str) -> list[str]:
         return [
             line[0] + line[1:].strip()
@@ -263,4 +264,3 @@ def similarity(ours: str, theirs: str) -> float:
         ]
 
     return round(difflib.SequenceMatcher(None, changes(ours), changes(theirs)).ratio(), 4)
-

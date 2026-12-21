@@ -54,14 +54,23 @@ def test_plain_subject(subject):
 
 
 @pytest.mark.parametrize(
-    "line", ["Cc: stable@vger.kernel.org", "CC: <stable@vger.kernel.org> # 6.1", "Cc: stable@kernel.org"]
+    "line",
+    ["Cc: stable@vger.kernel.org", "CC: <stable@vger.kernel.org> # 6.1", "Cc: stable@kernel.org"],
 )
 def test_cc_stable(line):
     assert parse.CC_STABLE.search(f"subject\n\n{line}\n")
 
 
 @pytest.mark.parametrize(
-    "text", ["slab-use-after-free", "UAF", "buffer overflow", "out-of-bounds", "memory leak", "NULL pointer"]
+    "text",
+    [
+        "slab-use-after-free",
+        "UAF",
+        "buffer overflow",
+        "out-of-bounds",
+        "memory leak",
+        "NULL pointer",
+    ],
 )
 def test_serious_bug(text):
     assert parse.SERIOUS_BUG.search(text)

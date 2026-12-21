@@ -35,9 +35,7 @@ def load_cves(repo: Path, vulns_commit: str | None) -> dict[str, str]:
     """
     if not vulns_commit:
         return {}
-    listing = gitrepo.run_git(
-        "ls-tree", "-r", vulns_commit, "--", "cve/published/", repo=repo
-    )
+    listing = gitrepo.run_git("ls-tree", "-r", vulns_commit, "--", "cve/published/", repo=repo)
     names, blobs = [], []
     for line in listing.splitlines():
         details, path = line.split("\t")

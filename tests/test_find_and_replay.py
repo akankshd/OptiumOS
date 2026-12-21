@@ -38,7 +38,7 @@ def world(tmp_path):
     shas["new_bug"] = k.commit("net: add feature", {net("feature"): text()}, "2024-01-10")
 
     def fix(name: str, date: str, bug: str = "bug", file: str | None = None) -> None:
-        message = f"net: fix {name}\n\nFixes: {shas[bug][:12]} (\"bug\")\nCc: stable@vger.kernel.org"
+        message = f'net: fix {name}\n\nFixes: {shas[bug][:12]} ("bug")\nCc: stable@vger.kernel.org'
         shas[name] = k.commit(message, {net(file or name): text(n5=f"fixed {name}")}, date)
 
     fix("missing", "2024-02-01")
@@ -188,7 +188,12 @@ def saved(date: str, *fixes: tuple[bool, bool]) -> dict:
     """fixes are (is a CVE, was backported) pairs."""
     names = list(WEIGHTS)
     items = [
-        {"sha": str(i), "order": -i, "backported": hit, "signals": {n: n == "cve" and cve for n in names}}
+        {
+            "sha": str(i),
+            "order": -i,
+            "backported": hit,
+            "signals": {n: n == "cve" and cve for n in names},
+        }
         for i, (cve, hit) in enumerate(fixes)
     ]
     return {"date": date, "fixes": items}

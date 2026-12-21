@@ -75,9 +75,7 @@ class History:
         hashes = {h for c in self.source_commits for h in parse.fixes(c.message)}
         self.resolved = gitrepo.resolve_hashes(self.repo, hashes)
         self._commits = {c.sha: c for c in self.source_commits}
-        self._timelines = {
-            tip: self._timeline(tip) for tip in {self.target_tip, self.source_tip}
-        }
+        self._timelines = {tip: self._timeline(tip) for tip in {self.target_tip, self.source_tip}}
 
     def commit(self, sha: str) -> Commit:
         if sha not in self._commits:
