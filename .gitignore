@@ -1,0 +1,19 @@
+# Kernel clones and secrets must never be committed
+data/
+.env
+.env.*
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Web
+node_modules/
+web/dist/
+
+.DS_Store
