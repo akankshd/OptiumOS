@@ -32,9 +32,12 @@ jobs:
       - run: optiumos export-patches
       - run: optiumos replay --from "$FIRST_DATE" --to "$LAST_DATE"
       - run: optiumos tune
+      - run: optiumos conflicts --from "$FIRST_DATE" --to "$LAST_DATE"
       - if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add results
+          # Lets the explainer run on another machine, where the API key is.
+          if [ "$GITHUB_REF_NAME" = analysis ]; then git add --force data/conflicts.json; fi
           git diff --cached --quiet || (git commit -m "Update analysis results" && git push)

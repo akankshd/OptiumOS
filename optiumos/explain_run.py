@@ -1,70 +1,92 @@
-"""Chooses which conflicts to explain and compares answers with what engineers did."""
+"""Collects conflicts to explain, and compares the answers with what engineers did.
+
+Collecting needs the kernel history. Explaining only needs the collected file and an API key.
+"""
 
 import sys
 from datetime import UTC, datetime
 
-from optiumos import gitrepo, replay
+from optiumos import explainer, gitrepo, replay
 from optiumos.analyze import RankedFix
 from optiumos.config import Config
 from optiumos.explainer import LABEL, Explainer, ExplainerError
 from optiumos.history import History
 
+CURRENT = 5
+SOLVED_AFTER_CUTOFF = 10
+SOLVED_BEFORE_CUTOFF = 5
 
-def explain_replayed(config: Config, history: History, explainer: Explainer, dates: list) -> list:
-    """Explain past conflicts that engineers later solved, so answers can be compared."""
-    records, seen = [], set()
+
+def after_cutoff(date: str, cutoff: str) -> bool:
+    return datetime.fromisoformat(date) > datetime.fromisoformat(cutoff).replace(tzinfo=UTC)
+
+
+def collect(config: Config, history: History, current: list[RankedFix], dates: list) -> list[dict]:
+    """Pick today's most urgent conflicts, plus past ones that engineers later solved."""
+    conflicts = [f for f in current if f.result.status == "conflict"][:CURRENT]
+    records = [
+        {**describe(history, history.target_tip, fix), "kind": "current"} for fix in conflicts
+    ]
+    room = {True: SOLVED_AFTER_CUTOFF, False: SOLVED_BEFORE_CUTOFF}
+    seen = set()
     for when in reversed(dates):
         _, fixes, backports = replay.replay_date(config, history, when)
-        target = history.target_at(when)
         for fix in fixes:
-            solved = fix.commit.sha in backports and fix.commit.sha not in seen
-            if fix.result.status != "conflict" or not solved:
+            sha = fix.commit.sha
+            if fix.result.status != "conflict" or sha not in backports or sha in seen:
                 continue
-            seen.add(fix.commit.sha)
-            record = explain_one(explainer, target, fix)
-            if record is None:
-                return records
-            engineer = backports[fix.commit.sha].target_commit
-            if record.get("suggested_change"):
-                actual = gitrepo.run_git(
-                    "show", "--format=", "--no-renames", engineer, repo=history.repo, download=True
-                )
-                record["similarity"] = replay.similarity(record["suggested_change"], actual)
-            record |= {
-                "kind": "replay",
-                "replay_date": when.date().isoformat(),
-                "engineer_commit": engineer,
-            }
-            records.append(record)
+            newer = after_cutoff(fix.commit.date, config.llm["training_cutoff"])
+            if not room[newer]:
+                continue
+            room[newer] -= 1
+            seen.add(sha)
+            engineer = backports[sha].target_commit
+            records.append(
+                {
+                    **describe(history, history.target_at(when), fix),
+                    "kind": "replay",
+                    "replay_date": when.date().isoformat(),
+                    "engineer_commit": engineer,
+                    "engineer_diff": gitrepo.run_git(
+                        "show", "--format=", "--no-renames", engineer,
+                        repo=history.repo, download=True,
+                    ),
+                }
+            )  # fmt: skip
     return records
 
 
-def explain_current(explainer: Explainer, target: str, fixes: list[RankedFix], count: int) -> list:
-    records = []
-    for fix in [f for f in fixes if f.result.status == "conflict"][:count]:
-        record = explain_one(explainer, target, fix)
-        if record is None:
-            break
-        records.append({**record, "kind": "current"})
-    return records
-
-
-def explain_one(explainer: Explainer, target: str, fix: RankedFix) -> dict | None:
-    print(f"Explaining {fix.commit.sha[:12]} {fix.commit.subject}", file=sys.stderr)
-    try:
-        answer = explainer.explain(target, fix)
-    except ExplainerError as error:
-        answer = {"label": LABEL, "model": explainer.provider.name, "error": str(error)}
-    if answer is None:
-        print("Spending cap reached, stopping", file=sys.stderr)
-        return None
+def describe(history: History, target: str, fix: RankedFix) -> dict:
+    files = explainer.read_target_files(history.repo, target, fix)
     return {
         "sha": fix.commit.sha,
         "subject": fix.commit.subject,
         "fix_date": fix.commit.date,
         "target_sha": target,
-        **answer,
+        "prompt": explainer.build_prompt(history.repo, fix, files),
+        "target_files": files,
     }
+
+
+def explain(engine: Explainer, conflicts: list[dict]) -> list[dict]:
+    records = []
+    for conflict in conflicts:
+        print(f"Explaining {conflict['sha'][:12]} {conflict['subject']}", file=sys.stderr)
+        try:
+            answer = engine.explain(conflict["prompt"], conflict["target_files"])
+        except ExplainerError as error:
+            answer = {"label": LABEL, "model": engine.provider.name, "error": str(error)}
+        if answer is None:
+            print("Spending cap reached, stopping", file=sys.stderr)
+            break
+        hidden = ("prompt", "target_files", "engineer_diff")
+        record = {k: v for k, v in conflict.items() if k not in hidden} | answer
+        if answer.get("suggested_change") and "engineer_diff" in conflict:
+            record["similarity"] = replay.similarity(
+                answer["suggested_change"], conflict["engineer_diff"]
+            )
+        records.append(record)
+    return records
 
 
 def summarize_group(records: list[dict]) -> dict:
@@ -83,9 +105,8 @@ def summarize_group(records: list[dict]) -> dict:
 
 def summarize(records: list[dict], cutoff: str) -> dict:
     """Report fixes the model may have seen in training separately from newer ones."""
-    limit = datetime.fromisoformat(cutoff).replace(tzinfo=UTC)
     groups: dict[str, list] = {"before_training_cutoff": [], "after_training_cutoff": []}
     for record in records:
-        newer = datetime.fromisoformat(record["fix_date"]) > limit
+        newer = after_cutoff(record["fix_date"], cutoff)
         groups["after_training_cutoff" if newer else "before_training_cutoff"].append(record)
     return {name: summarize_group(group) for name, group in groups.items()}

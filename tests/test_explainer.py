@@ -3,7 +3,7 @@ import json
 import pytest
 from test_find_and_replay import MARCH, world  # noqa: F401
 
-from optiumos import explainer, fetch, replay
+from optiumos import analyze, explain_run, explainer, fetch
 from optiumos.history import History
 
 GOOD = {
@@ -35,20 +35,26 @@ def conflict(world):  # noqa: F811
     _, config, shas = world
     fetch.fetch_all(config)
     history = History(config)
-    _, fixes, _ = replay.replay_date(config, history, MARCH)
+    view = history.target_view(history.target_at(MARCH))
+    fixes, _ = analyze.analyze(history, view, history.source_at(MARCH), {}, config.weights)
+    config.llm.update(max_conflicts=5, max_dollars=5.0, training_cutoff="2024-01-31")
     fix = next(f for f in fixes if f.commit.sha == shas["conflict"])
-    config.llm.update(max_conflicts=5, max_dollars=5.0)
-    return config, history.target_at(MARCH), fix
+    return config, explain_run.describe(history, view.sha, fix)
+
+
+def explain(config, provider, conflict):
+    engine = explainer.Explainer(config, provider)
+    return engine, engine.explain(conflict["prompt"], conflict["target_files"])
 
 
 def test_good_diff_is_checked_against_the_target(conflict):
-    config, target, fix = conflict
+    config, details = conflict
     diff = (
         "--- a/net/conflict.c\n+++ b/net/conflict.c\n@@ -5,3 +5,3 @@\n"
         " line 4\n-local\n+local fixed\n line 6\n"
     )
     provider = FakeProvider(json.dumps({**GOOD, "suggested_change": diff}))
-    answer = explainer.Explainer(config, provider).explain(target, fix)
+    _, answer = explain(config, provider, details)
 
     assert answer["diff_applies"] is True
     assert answer["label"] == "AI suggestion, needs human review"
@@ -56,29 +62,28 @@ def test_good_diff_is_checked_against_the_target(conflict):
 
 
 def test_bad_diff_is_reported(conflict):
-    config, target, fix = conflict
+    config, details = conflict
     diff = "--- a/net/conflict.c\n+++ b/net/conflict.c\n@@ -1 +1 @@\n-nope\n+x\n"
     provider = FakeProvider(json.dumps({**GOOD, "suggested_change": diff}))
-    answer = explainer.Explainer(config, provider).explain(target, fix)
+    _, answer = explain(config, provider, details)
     assert answer["diff_applies"] is False
 
 
 def test_answers_are_cached(conflict):
-    config, target, fix = conflict
+    config, details = conflict
     provider = FakeProvider(json.dumps(GOOD))
-    explainer.Explainer(config, provider).explain(target, fix)
-    second = explainer.Explainer(config, provider)
-    second.explain(target, fix)
+    explain(config, provider, details)
+    second, _ = explain(config, provider, details)
     assert len(provider.prompts) == 1
     assert second.dollars == 0
 
 
 @pytest.mark.parametrize("limit", [{"max_conflicts": 0}, {"max_dollars": 0.9}])
 def test_spending_caps_stop_before_the_request(conflict, limit):
-    config, target, fix = conflict
+    config, details = conflict
     config.llm.update(limit)
     provider = FakeProvider(json.dumps(GOOD))
-    assert explainer.Explainer(config, provider).explain(target, fix) is None
+    assert explain(config, provider, details)[1] is None
     assert provider.prompts == []
 
 
@@ -95,3 +100,17 @@ def test_spending_caps_stop_before_the_request(conflict, limit):
 def test_invalid_answers_are_rejected(text):
     with pytest.raises(explainer.ExplainerError):
         explainer.parse_answer(text)
+
+
+def test_replayed_answers_are_compared_and_grouped(conflict):
+    config, details = conflict
+    provider = FakeProvider(json.dumps({**GOOD, "suggested_change": "-local\n+fixed\n"}))
+    engine = explainer.Explainer(config, provider)
+    solved = {**details, "kind": "replay", "engineer_diff": "-local\n+fixed\n"}
+    records = explain_run.explain(engine, [solved])
+
+    assert records[0]["similarity"] == 1.0
+    assert "prompt" not in records[0]
+    groups = explain_run.summarize(records, "2024-01-31")
+    assert groups["after_training_cutoff"]["conflicts"] == 1
+    assert groups["before_training_cutoff"]["conflicts"] == 0

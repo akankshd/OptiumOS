@@ -12,8 +12,6 @@ from optiumos.config import Config
 from optiumos.gitrepo import GitError, run_git
 from optiumos.history import History
 
-RESERVED_FOR_CURRENT = 5
-
 
 def run_doctor(config: Config, args: argparse.Namespace) -> int:
     checks = doctor.run_checks(config)
@@ -156,22 +154,29 @@ def run_tune(config: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_conflicts(config: Config, args: argparse.Namespace) -> int:
+    history = History(config)
+    current, _ = analyze_now(config, history)
+    dates = replay_dates(args.first, args.last, config)
+    conflicts = explain_run.collect(config, history, current, dates)
+    path = config.data_dir / "conflicts.json"
+    path.write_text(json.dumps({**source_info(config), "conflicts": conflicts}) + "\n")
+    print(f"Collected {len(conflicts)} conflicts in {path}")
+    return 0
+
+
 def run_explain(config: Config, args: argparse.Namespace) -> int:
     api_key = explainer.load_api_key(config.llm["api_key_variable"])
     if not api_key:
         print(f"Set {config.llm['api_key_variable']} to use the explainer", file=sys.stderr)
         return 1
-    history = History(config)
+    collected = json.loads((config.data_dir / "conflicts.json").read_text())
     engine = explainer.Explainer(config, explainer.Gemini(config.llm, api_key))
-
-    current, _ = analyze_now(config, history)
-    records = explain_run.explain_current(engine, history.target_tip, current, RESERVED_FOR_CURRENT)
-    dates = replay_dates(args.first, args.last, config)
-    records += explain_run.explain_replayed(config, history, engine, dates)
+    records = explain_run.explain(engine, collected.pop("conflicts"))
 
     cutoff = config.llm["training_cutoff"]
     result = {
-        **source_info(config),
+        **collected,
         "label": explainer.LABEL,
         "model": engine.provider.name,
         "training_cutoff": cutoff,
@@ -237,7 +242,8 @@ def main(argv: list[str] | None = None) -> int:
     test.add_argument("commit", nargs="?", help="show conflict details for one fix")
     add_date_arguments(add("replay", run_replay, "score the tool against past backports"))
     add("tune", run_tune, "tune weights on earlier replay dates")
-    add_date_arguments(add("explain", run_explain, "explain conflicts with an LLM"))
+    add_date_arguments(add("conflicts", run_conflicts, "collect conflicts for the explainer"))
+    add("explain", run_explain, "explain the collected conflicts with an LLM")
     patches = add("export-patches", run_export_patches, "save clean fixes for the build check")
     patches.add_argument("--limit", type=int, default=15)
 
