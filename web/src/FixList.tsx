@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { day } from "./data";
 import { Rails, STATUS_LABEL } from "./Rails";
-import type { Current, Fix } from "./types";
+import type { Build, Current, Fix } from "./types";
 
 export const SEVERITY_LABEL = { security: "Security", serious: "Serious", normal: "Normal" };
 
@@ -35,12 +35,13 @@ function Choice({
   );
 }
 
-export function FixList({ current }: { current: Current }) {
+export function FixList({ current, build }: { current: Current; build: Build | null }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [severity, setSeverity] = useState("");
   const [subsystem, setSubsystem] = useState("");
   const { counts, target } = current;
+  const compiled = build?.results.filter((result) => result.status === "compiled").length;
 
   const shown = useMemo(() => {
     const words = search.toLowerCase().trim();
@@ -120,6 +121,10 @@ export function FixList({ current }: { current: Current }) {
       </ol>
       <p className="small">
         Clean means the text merged. It does not mean the fix is correct or that it compiles.
+        {build &&
+          ` In a separate check of the top ${build.results.length} clean fixes, ${compiled} compiled. A kernel with the compiled fixes ${
+            build.boot.status === "booted" ? "booted" : "did not boot"
+          } in a virtual machine.`}
       </p>
     </>
   );

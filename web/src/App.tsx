@@ -92,7 +92,9 @@ export function App() {
                     This fix is not in the current list. <a href="#/">See all missing fixes</a>
                   </p>
                 );
-              return <FixList current={data} />;
+              return (
+                <FixList current={data} build={build.state === "ready" ? build.data : null} />
+              );
             }}
           </Show>
         )}

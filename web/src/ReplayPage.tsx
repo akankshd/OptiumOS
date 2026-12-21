@@ -65,7 +65,8 @@ function Results({ summary, replay }: { summary: Summary; replay: Replay }) {
         The tool was rewound to {summary.dates.length} past dates, from {summary.dates[0]} to{" "}
         {summary.dates.at(-1)}, and saw only what was known on each one. Its lists were then
         compared with the fixes that reached {replay.target.branch} in the next 180 days. In the
-        top 10, the ranking {verdict} putting Cc: stable commits first.
+        top 10, the ranking {verdict} putting Cc: stable commits first
+        {best !== baseline && `, by ${(Math.abs(best - baseline) * 100).toFixed(1)} points`}.
       </p>
 
       <section>

@@ -125,7 +125,6 @@ figcaption {
 .rails svg {
   display: block;
   width: 100%;
-  min-height: 130px;
   overflow: visible;
 }
 
@@ -141,6 +140,12 @@ figcaption {
 .rails .year text {
   fill: var(--quiet);
   font-size: 18px;
+}
+
+@media (max-width: 40rem) {
+  .rails .year text {
+    font-size: 36px;
+  }
 }
 
 .link .hit {
