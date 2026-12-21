@@ -71,7 +71,7 @@ export function Ask({ sha }: { sha?: string }) {
     <section className="ask" aria-label="Ask the assistant">
       <h2>{sha ? "Ask about this commit" : "Ask about any fix"}</h2>
       {ready === false ? (
-        <p>The assistant is not available right now. Open any fix below to read about it.</p>
+        <p>The assistant is not available right now. The rest of the report still works.</p>
       ) : (
         <>
           {!sha && <p>Ask a question, or paste a mainline Linux commit hash to look into it.</p>}
