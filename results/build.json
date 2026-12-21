@@ -93,8 +93,12 @@
   }
  ],
  "boot": {
-  "status": "failed",
-  "detail": "\u001bc\u001b[?7l\u001b[2J\u001b[0mSeaBIOS (version 1.17.0-debian-1.17.0-1ubuntu1)\n\n\niPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+3EFC8BD0+3EF08BD0 CA00\nPress Ctrl-B to configure iPXE (PCI 00:03.0)...\n                                                                               \n\n\nBooting from ROM..\u001bc\u001b[?7l\u001b[2J\u001b[0m.\n",
-  "patches": 15
+  "status": "booted",
+  "detail": "Linux 6.6.156-g537169c8d79e-dirty reached userspace in QEMU.",
+  "patches": 15,
+  "unpatched": {
+   "status": "booted",
+   "detail": "Linux 6.6.156-g537169c8d79e reached userspace in QEMU."
+  }
  }
 }
