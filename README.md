@@ -103,6 +103,12 @@ optiumos conflicts --from 2024-06-01 --to 2026-06-20
 optiumos explain
 ```
 
+`optiumos summarize` writes a short plain-English summary of every missing fix.
+
+The report also has an assistant that answers questions about the report or any mainline commit. It
+runs as a small server function on a separate site, which keeps the API key private. The rest of
+the report works without it.
+
 If Python cannot verify certificates on macOS, set `SSL_CERT_FILE=/etc/ssl/cert.pem`.
 
 The Analysis workflow in GitHub Actions runs everything except `explain`. The Build check workflow
