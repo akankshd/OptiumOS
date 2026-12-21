@@ -4,7 +4,9 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -17,6 +19,7 @@ from optiumos.config import Config
 LABEL = "AI suggestion, needs human review"
 MAX_PROMPT_CHARS = 60_000
 MAX_OUTPUT_TOKENS = 16_000
+RETRY_WAITS = (5, 15, 30, 60, 120)  # seconds, when the service is busy
 
 INSTRUCTIONS = """You help backport Linux kernel fixes to an older branch.
 A cherry-pick of the fix below conflicts. Explain why, and suggest an adapted patch.
@@ -58,6 +61,21 @@ class Gemini:
         # A token is at least about 2 characters of code, so this overestimates.
         return len(prompt) / 2 * self.input_price + MAX_OUTPUT_TOKENS * self.output_price
 
+    def send(self, request: urllib.request.Request) -> dict:
+        for wait in (*RETRY_WAITS, None):
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response:
+                    return json.load(response)
+            except urllib.error.HTTPError as error:
+                message = f"HTTP {error.code}: {error.read().decode()[:300]}"
+                if error.code not in (429, 503) or wait is None:
+                    raise ExplainerError(message) from None
+            except (urllib.error.URLError, TimeoutError) as error:
+                if wait is None:
+                    raise ExplainerError(f"request failed: {error}") from None
+            time.sleep(wait)
+        raise ExplainerError("no answer")
+
     def ask(self, prompt: str) -> tuple[str, float]:
         request = urllib.request.Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/{self.name}:generateContent",
@@ -72,13 +90,7 @@ class Gemini:
             ).encode(),
             headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
         )
-        try:
-            with urllib.request.urlopen(request, timeout=300) as response:
-                reply = json.load(response)
-        except urllib.error.HTTPError as error:
-            raise ExplainerError(f"HTTP {error.code}: {error.read().decode()[:300]}") from None
-        except (urllib.error.URLError, TimeoutError) as error:
-            raise ExplainerError(f"request failed: {error}") from None
+        reply = self.send(request)
 
         usage = reply.get("usageMetadata", {})
         written = usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0)
@@ -103,7 +115,7 @@ def load_api_key(variable: str) -> str | None:
     return None
 
 
-def build_prompt(repo: Path, target: str, fix: RankedFix) -> str:
+def build_prompt(repo: Path, fix: RankedFix, target_files: dict[str, str]) -> str:
     patch = gitrepo.run_git("show", "--no-renames", fix.commit.sha, repo=repo, download=True)
     hunks = "\n\n".join(
         f"FILE {name}\n{text or '(file is missing on one side)'}"
@@ -112,24 +124,34 @@ def build_prompt(repo: Path, target: str, fix: RankedFix) -> str:
     sections = [
         ("ORIGINAL FIX", patch[: MAX_PROMPT_CHARS // 3]),
         ("CONFLICTING REGIONS", hunks[: MAX_PROMPT_CHARS // 3]),
-        ("TARGET CODE", target_code(repo, target, fix)[: MAX_PROMPT_CHARS // 3]),
+        ("TARGET CODE", target_code(target_files, fix)[: MAX_PROMPT_CHARS // 3]),
         ("POSSIBLE PREREQUISITES", "\n".join(fix.prerequisites) or "none"),
     ]
     data = "\n\n".join(f"=== {title} ===\n{text}" for title, text in sections)
     return f"{INSTRUCTIONS}\n<<<DATA\n{data}\nDATA>>>"
 
 
-def target_code(repo: Path, target: str, fix: RankedFix, context: int = 40) -> str:
-    """The target's own lines around each place the fix changes."""
+def read_target_files(repo: Path, target: str, fix: RankedFix) -> dict[str, str]:
+    files = {}
+    for name in fix.files:
+        try:
+            files[name] = (
+                gitrepo.run_git("cat-file", "blob", f"{target}:{name}", repo=repo, download=True)
+                + "\n"
+            )
+        except gitrepo.GitError:
+            continue  # the file does not exist in the target
+    return files
+
+
+def target_code(files: dict[str, str], fix: RankedFix, context: int = 40) -> str:
+    """The target's own lines around each conflict."""
     sections = []
     for name in fix.result.files:
-        try:
-            lines = gitrepo.run_git(
-                "cat-file", "blob", f"{target}:{name}", repo=repo, download=True
-            ).splitlines()
-        except gitrepo.GitError:
+        if name not in files:
             sections.append(f"FILE {name}\n(does not exist in the target)")
             continue
+        lines = files[name].splitlines()
         wanted = conflict_lines(fix.result.hunks.get(name, ""), lines)
         numbers = sorted(
             {n for w in wanted for n in range(max(0, w - context), min(len(lines), w + context))}
@@ -173,24 +195,26 @@ def parse_answer(text: str) -> dict:
     return answer
 
 
-def diff_applies(repo: Path, target: str, diff: str) -> bool:
-    """Try the diff on the target in a throwaway index. Changes nothing."""
+def diff_applies(files: dict[str, str], diff: str) -> bool:
+    """Try the diff on copies of the target's files in a throwaway folder."""
     with tempfile.TemporaryDirectory() as folder:
-        env = {"GIT_INDEX_FILE": str(Path(folder) / "index")}
-        gitrepo.run_git("read-tree", target, repo=repo, env=env)
-        try:
-            gitrepo.run_git(
-                "apply", "--cached", "--check", "--recount", "-",
-                repo=repo, env=env, stdin=diff.rstrip("\n") + "\n", download=True,
-            )  # fmt: skip
-        except gitrepo.GitError:
-            return False
-    return True
+        for name, text in files.items():
+            path = Path(folder) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        result = subprocess.run(
+            ["git", "apply", "--check", "--recount", "-"],
+            cwd=folder,
+            input=diff.rstrip("\n") + "\n",
+            capture_output=True,
+            text=True,
+            env={**os.environ, "GIT_CEILING_DIRECTORIES": str(Path(folder).resolve().parent)},
+        )
+    return result.returncode == 0
 
 
 class Explainer:
     def __init__(self, config: Config, provider: Provider):
-        self.repo = config.repo_path
         self.cache = config.data_dir / "llm-cache"
         self.provider = provider
         self.max_calls = config.llm["max_conflicts"]
@@ -198,9 +222,8 @@ class Explainer:
         self.calls = 0
         self.dollars = 0.0
 
-    def explain(self, target: str, fix: RankedFix) -> dict | None:
+    def explain(self, prompt: str, target_files: dict[str, str]) -> dict | None:
         """Return the checked answer, or None once the spending cap is reached."""
-        prompt = build_prompt(self.repo, target, fix)
         key = hashlib.sha256(f"{self.provider.name}\n{prompt}".encode()).hexdigest()
         cached = self.cache / f"{key}.json"
         if cached.exists():
@@ -215,10 +238,11 @@ class Explainer:
             self.cache.mkdir(parents=True, exist_ok=True)
             cached.write_text(json.dumps({"text": text, "dollars": cost}))
 
+        result = {"label": LABEL, "model": self.provider.name}
         try:
             answer = parse_answer(text)
         except ExplainerError as error:
-            return {"label": LABEL, "model": self.provider.name, "error": str(error)}
+            return {**result, "error": str(error)}
         change = answer["suggested_change"]
-        answer["diff_applies"] = diff_applies(self.repo, target, change) if change else None
-        return {"label": LABEL, "model": self.provider.name, **answer}
+        applies = diff_applies(target_files, change) if change else None
+        return {**result, **answer, "diff_applies": applies}

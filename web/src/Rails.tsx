@@ -1,7 +1,7 @@
 import type { Fix, Status } from "./types";
 
 const WIDTH = 1000;
-const HEIGHT = 190;
+const HEIGHT = 200;
 const TOP = 30;
 const BOTTOM = 150;
 

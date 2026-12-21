@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { Ask } from "./Ask";
 import { commitUrl, day, type Loaded, SIGNAL_NAMES } from "./data";
 import { SEVERITY_LABEL, StatusMark } from "./FixList";
-import type { Build, Current, Explanations, Fix } from "./types";
+import type { Build, Current, Explanations, Fix, Summaries } from "./types";
 
 function CopyCommand({ command }: { command: string }) {
   const [result, setResult] = useState("");
@@ -46,16 +47,19 @@ export function FixDetail({
   current,
   explanations,
   build,
+  summaries,
 }: {
   fix: Fix;
   current: Current;
   explanations: Loaded<Explanations>;
   build: Build | null;
+  summaries: Summaries | null;
 }) {
   const explanation =
     explanations.state === "ready"
       ? explanations.data.explanations.find((e) => e.sha === fix.sha && e.kind === "current")
       : undefined;
+  const summary = summaries?.summaries[fix.sha];
   const compiled = build?.results.find((result) => result.sha === fix.sha);
   const subjects = new Map(current.fixes.map((f) => [f.sha, f.subject]));
 
@@ -90,6 +94,19 @@ export function FixDetail({
         </p>
       )}
       {fix.error && <p className="notice">The test could not run: {fix.error}</p>}
+
+      {summary && (
+        <section>
+          <h2>In plain English</h2>
+          <p>{summary.what}</p>
+          <p>{summary.risk}</p>
+          <p className="small">
+            {summaries.label}. Written by {summaries.model} from the commit message.
+          </p>
+        </section>
+      )}
+
+      <Ask key={fix.sha} sha={fix.sha} />
 
       <section>
         <h2>Why it scores {fix.score}</h2>

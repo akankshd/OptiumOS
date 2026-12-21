@@ -6,13 +6,22 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from optiumos import analyze, doctor, explain_run, explainer, export, fetch, ranker, replay
+from optiumos import (
+    analyze,
+    demo,
+    doctor,
+    explain_run,
+    explainer,
+    export,
+    fetch,
+    ranker,
+    replay,
+    summarize,
+)
 from optiumos import config as config_file
 from optiumos.config import Config
 from optiumos.gitrepo import GitError, run_git
 from optiumos.history import History
-
-RESERVED_FOR_CURRENT = 5
 
 
 def run_doctor(config: Config, args: argparse.Namespace) -> int:
@@ -156,22 +165,29 @@ def run_tune(config: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_conflicts(config: Config, args: argparse.Namespace) -> int:
+    history = History(config)
+    current, _ = analyze_now(config, history)
+    dates = replay_dates(args.first, args.last, config)
+    conflicts = explain_run.collect(config, history, current, dates)
+    path = config.data_dir / "conflicts.json"
+    path.write_text(json.dumps({**source_info(config), "conflicts": conflicts}) + "\n")
+    print(f"Collected {len(conflicts)} conflicts in {path}")
+    return 0
+
+
 def run_explain(config: Config, args: argparse.Namespace) -> int:
     api_key = explainer.load_api_key(config.llm["api_key_variable"])
     if not api_key:
         print(f"Set {config.llm['api_key_variable']} to use the explainer", file=sys.stderr)
         return 1
-    history = History(config)
+    collected = json.loads((config.data_dir / "conflicts.json").read_text())
     engine = explainer.Explainer(config, explainer.Gemini(config.llm, api_key))
-
-    current, _ = analyze_now(config, history)
-    records = explain_run.explain_current(engine, history.target_tip, current, RESERVED_FOR_CURRENT)
-    dates = replay_dates(args.first, args.last, config)
-    records += explain_run.explain_replayed(config, history, engine, dates)
+    records = explain_run.explain(engine, collected.pop("conflicts"))
 
     cutoff = config.llm["training_cutoff"]
     result = {
-        **source_info(config),
+        **collected,
         "label": explainer.LABEL,
         "model": engine.provider.name,
         "training_cutoff": cutoff,
@@ -183,6 +199,23 @@ def run_explain(config: Config, args: argparse.Namespace) -> int:
     path = export.write_json("explanations.json", result)
     print(json.dumps(result["groups"], indent=2))
     print(f"{engine.calls} calls, ${engine.dollars:.2f}. Saved to {path}")
+    return 0
+
+
+def run_summarize(config: Config, args: argparse.Namespace) -> int:
+    api_key = explainer.load_api_key(config.llm["api_key_variable"])
+    saved = export.read_json("current.json")
+    if not api_key or saved is None:
+        print("Needs an API key and the output of `optiumos find`", file=sys.stderr)
+        return 1
+    model = config.llm["summary_model"]
+    provider = explainer.Gemini({**config.llm, "model": model}, api_key)
+    previous = export.read_json("summaries.json") or {"summaries": {}}
+    done = summarize.summarize(provider, saved["fixes"], previous["summaries"])
+    path = export.write_json(
+        "summaries.json", {"label": explainer.LABEL, "model": model, "summaries": done}
+    )
+    print(f"{len(done)} of {len(saved['fixes'])} fixes summarized. Saved to {path}")
     return 0
 
 
@@ -210,6 +243,11 @@ def run_export_patches(config: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_demo(config: Config, args: argparse.Namespace) -> int:
+    demo.run(config.weights)
+    return 0
+
+
 def date_argument(text: str) -> datetime:
     return datetime.fromisoformat(text).replace(tzinfo=UTC)
 
@@ -229,6 +267,7 @@ def main(argv: list[str] | None = None) -> int:
         command.set_defaults(handler=handler)
         return command
 
+    add("demo", run_demo, "try the tool on a tiny made-up kernel")
     add("doctor", run_doctor, "check tool versions and branches")
     add("fetch", run_fetch, "download the kernel data")
     find = add("find", run_find, "find, test and rank missing fixes")
@@ -237,7 +276,9 @@ def main(argv: list[str] | None = None) -> int:
     test.add_argument("commit", nargs="?", help="show conflict details for one fix")
     add_date_arguments(add("replay", run_replay, "score the tool against past backports"))
     add("tune", run_tune, "tune weights on earlier replay dates")
-    add_date_arguments(add("explain", run_explain, "explain conflicts with an LLM"))
+    add_date_arguments(add("conflicts", run_conflicts, "collect conflicts for the explainer"))
+    add("explain", run_explain, "explain the collected conflicts with an LLM")
+    add("summarize", run_summarize, "write short plain-English summaries with an LLM")
     patches = add("export-patches", run_export_patches, "save clean fixes for the build check")
     patches.add_argument("--limit", type=int, default=15)
 
