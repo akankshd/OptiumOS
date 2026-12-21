@@ -1,0 +1,982 @@
+{
+ "label": "AI suggestion, needs human review",
+ "model": "gemini-3.5-flash-lite",
+ "summaries": {
+  "9a10987a2f160a44a638c9a35994ca6e3089696e": {
+   "what": "The fix takes a lock around the codec list clearing operation in the Bluetooth device close path. This prevents a race condition where a close path frees codec entries while a getsockopt operation is actively reading them.",
+   "risk": "A use-after-free error could occur, leading to undefined behavior or crashes reported by KASAN."
+  },
+  "759c185d0bbdb131357408f50b8735e04ed3caff": {
+   "what": "The fix adds a mutex lock around session lookup and DLC traversal in the RFCOMM security confirmation handler. This ensures that session teardown and callbacks cannot run concurrently on the same data.",
+   "risk": "Concurrent teardown could free session and DLC objects while a callback is using them, resulting in a use-after-free error."
+  },
+  "868c886f45f7c10dc888b94c6993352702a84d04": {
+   "what": "The fix removes the debugfs file for force polling before the driver's private data structure is freed. It also ensures access fails with -EIO if called after removal.",
+   "risk": "Reading or writing an open debugfs file after driver data is freed leads to a use-after-free error."
+  },
+  "9af12272061d206af8bc3e40215cb694421ab73a": {
+   "what": "The fix uses the device lock to serialize command address snapshots with command replacement and protects request skb operations. It copies the address before releasing the lock to keep it safe during lookups.",
+   "risk": "The command packet payload or tracking structures could be freed while being accessed, causing a use-after-free error."
+  },
+  "848a7a91c7f03675d3bd8db6f7721cbf9cb50e21": {
+   "what": "The fix holds the device lock across connection selection and transmission in SCO and ISO schedulers. This serializes them with connection teardown so connections are not removed while in use.",
+   "risk": "A connection could be freed and purged while the TX worker is still processing it, leading to a use-after-free error."
+  },
+  "81a2345f1984f0b36d3226571bc196316a01b648": {
+   "what": "The fix introduces a per-device remote OOB lock to protect remote OOB data lookups and copies during SMP pairing. This ensures writers cannot free or modify entries while SMP is reading them.",
+   "risk": "Concurrent removal of OOB data could free an entry while it is being read, resulting in a use-after-free error."
+  },
+  "45a25a1bfd267d9e420119a48e5291d7882395df": {
+   "what": "The fix clears the qca_memdump pointer when discarding certain memory dump packets so it is not left pointing to freed memory. All other paths that free this structure already clear the pointer.",
+   "risk": "A controller sending specific unsequenced events could trigger a use-after-free or double-free of the memory dump object."
+  },
+  "1f2ac56137c51be0601e18a163d817e02a15913f": {
+   "what": "The fix requires the socket to be in connected state before clearing local busy state inside recvmsg. This prevents sending frames after the underlying HCI channel has already been destroyed.",
+   "risk": "Reading buffered data after link loss could cause a null pointer dereference and crash the kernel."
+  },
+  "eeca795cec6d9c6c193c2c1bd0cb26cde44f9fc3": {
+   "what": "The fix stores the debugfs directory dentry in the driver data structure and removes the entire directory recursively before the driver data is freed. Any later access to the files will fail safely with -EIO.",
+   "risk": "Reading or writing debugfs files after the driver data is freed results in a use-after-free error."
+  },
+  "e32d80293a0e1a160d5e5101daa8c82148c07510": {
+   "what": "The fix adds checks under the socket lock to reject concurrent connect calls and prevent sockets from overwriting active connections or destinations. It also properly releases hardware references when connections are rejected.",
+   "risk": "Concurrent connect attempts could strand references or race with socket release, leading to a use-after-free error."
+  },
+  "9d1afbf60ed53c5b051cd124153e0ae3078c8b93": {
+   "what": "The socket implementation of rfcomm_recv_data() did not free the network buffer (skb) when the DLC had no owner, causing a memory leak. The fix frees the skb in this case, matching the behavior of the tty implementation.",
+   "risk": "Unbounded memory leaks can occur as the remote device continues to send data."
+  },
+  "b5dbb41b212c50c095a4dbee3017a84fe94f033b": {
+   "what": "read_unconf_index_list() counted unconfigured controllers and later checked device flags again without holding serialization for flags, allowing controllers to change state and cause an out-of-bounds write. The fix allocates space for every device on the hci_dev_list so the response remains large enough regardless of flag changes.",
+   "risk": "An out-of-bounds write can occur in the response index array."
+  },
+  "6c78a213d9070b610c7f418af2c25b66180b7e37": {
+   "what": "l2cap_data_rcv() accessed control fields and calculated FCS values without first verifying that the frame was long enough. The fix validates the frame length against both the control field and FCS requirements before accessing them.",
+   "risk": "Out-of-bounds reads and buffer underflows/wraps can occur when processing short frames."
+  },
+  "b0a6cf99afd57a39598b1beca0e86ef5004980de": {
+   "what": "is_filtered_packet() read packet data without verifying that the skb was nonempty or that command events were long enough for the inspected fields, and improperly masked event codes. The fix adds length validations for command events and keeps the unmasked event code for opcode checks.",
+   "risk": "Out-of-bounds reads can occur when handling malformed events."
+  },
+  "83e3e515fd261600ed8491fb0a8bcdfb115c904e": {
+   "what": "rtlbt_parse_firmware_v2() broke out of a switch statement instead of skipping a loop iteration when encountering certain conditions, leaking an uninitialized or previous return code. The fix uses 'continue' to properly skip the loop iteration.",
+   "risk": "Uninitialized or incorrect return codes are leaked."
+  },
+  "560bef609fa5992745929e8d7d458b9d88dd2830": {
+   "what": "iso_conn_ready() created a child socket from a listener socket without re-checking if the listener was concurrently closed, leading to a dangling parent pointer. The fix re-checks that the parent socket is still listening and alive after acquiring its lock.",
+   "risk": "A use-after-free can occur when a child socket later disconnects and dereferences the freed parent pointer."
+  },
+  "f5afdff569a09d1cb8cf19826199d024725576cb": {
+   "what": "hci_send_cmd_sync() used skb_clone() to duplicate sent commands into req_skb, which could fail under memory pressure and leave it NULL. The fix replaces skb_clone() with skb_get() to increment the reference count without allocating new memory.",
+   "risk": "Commands can fail with timeouts due to uncalled completion callbacks when memory is constrained."
+  },
+  "4beb198bc59b242404a47c21990bc84165052c8a": {
+   "what": "eir_get_service_data() failed to properly update the remaining buffer length (eir_len) when walking past mismatching advertising fields. The fix recomputes eir_len from the end of the buffer on each iteration.",
+   "risk": "Out-of-bounds reads can occur, potentially leaking memory into user space."
+  },
+  "c884a0b27b4586e607431d86a1aa0bb4fb39169c": {
+   "what": "btusb_mtk_setup() called btusb_mtk_claim_iso_intf() even when the interface pointer returned by usb_ifnum_to_if() was NULL. The fix adds a NULL check at the beginning of the claim function to prevent passing a bad pointer.",
+   "risk": "A kernel crash due to a null pointer dereference can occur."
+  },
+  "56bc551ef79c96a4cf6d71ea75c86109e57d7524": {
+   "what": "RFCOMM_REUSE_DLC changed ownership and callbacks to the TTY before marking the old socket closed and without waiting for its lock, allowing race conditions with socket getters. The fix closes the old socket under its lock before replacing the callbacks.",
+   "risk": "A null-pointer dereference or use-after-free can occur during socket operations."
+  },
+  "22d1972f683493227c5c07da3c90daa232e644f8": {
+   "what": "The fix holds a reference to the listener socket across the unlinking of a child socket so that the listener is not destroyed prematurely. It tracks this reference separately and ensures proper lock ordering.",
+   "risk": "A use-after-free vulnerability could occur if the listener socket is released while still being accessed."
+  },
+  "ed4d302af778b9e2ead28134a2196c09a4ad248a": {
+   "what": "The fix adds validation for the length of a previously sent command before processing the controller's response in hci_cc_le_set_cig_params(). It ensures both the fixed header and the complete CIS array are present before reading the command data.",
+   "risk": "Out-of-bounds reads could occur when looking up each CIS ID from a short command."
+  },
+  "1eb52f35fc8fb06ab7f2973fff29cba81f96b947": {
+   "what": "The fix validates the length of the retained LE Create CIS command before walking its flexible CIS array on a command failure. A new helper function ensures that both the fixed header and complete array are present.",
+   "risk": "Reading beyond the command memory buffer could cause out-of-bounds errors and crashes."
+  },
+  "a7c5c18b7cc30dcd2a9ae5a0fb38378d3998417e": {
+   "what": "The fix ensures that advertising instance delayed work for RPA expiration is initialized only once when the instance is allocated, rather than every time the instance is updated. This prevents cancelling an active work item from failing incorrectly.",
+   "risk": "An advertising instance could be freed while its work is still pending or running, causing a use-after-free error."
+  },
+  "9ff737119177a6c1ce6083ef8c0fc06355f11869": {
+   "what": "The fix copies the peer IRK value inside an RCU read-side section immediately after looking it up, before locks are taken or synchronous commands are sent. This prevents the IRK from being freed mid-copy.",
+   "risk": "A use-after-free bug could occur if management clears and frees the IRK while it is being copied into the command."
+  },
+  "281ddc4e01ab54cab07995f2a1b72cf81bf90eb5": {
+   "what": "The fix extends the RCU read-side section in hci_find_link_key() to remain active through the blocked-key comparison and warning log. This ensures the matching link key stays allocated until the check completes.",
+   "risk": "A use-after-free error could occur if another thread clears and frees the link key while it is being compared against the blocked-key list."
+  },
+  "f05bd61a3213613de7848c8df2865492d5225023": {
+   "what": "The fix wraps resolving-list membership lookups with hdev->lock protection and retains only a boolean result. This properly serializes list traversal with concurrent clear operations.",
+   "risk": "A use-after-free vulnerability could happen if a list node is unlinked and freed in the middle of a lookup."
+  },
+  "56e20c3d8ad340bbfc90221c4aae1c870485fb57": {
+   "what": "The fix acquires hdev->lock while resetting monitor states and removing MSFT handle mappings in msft_do_close(). This serializes the cleanup with any lingering vendor event processing.",
+   "risk": "A use-after-free error could occur if event processing traverses list entries or reads handle data after it has been freed."
+  },
+  "4b76fa362110cf1b74a0263c14406b71de99894c": {
+   "what": "The fix maintains an outer RCU read-side critical section across the IRK lookup and identity-field copies in hci_le_set_privacy_mode_sync(). The IRK is now safely protected until the caller finishes copying its fields.",
+   "risk": "The request could access a freed IRK, leading to a use-after-free read error."
+  },
+  "ebba800d140b580540ad55f670d943e4a7edaffd": {
+   "what": "The fix waits for an RCU grace period after a netdev registration failure and before calling free_netdev(). This ensures any ongoing traversals complete before the memory is released.",
+   "risk": "A use-after-free error could occur if a multicast packet reader accesses a failed device's storage after it has been immediately freed."
+  },
+  "21895f20fedc4504474bcb1022850b532ea4358e": {
+   "what": "The fix takes hdev->lock around clearing and freeing msft_data in the failure branch to ensure feature readers finish before the memory is freed. This prevents a race condition where a reader could access freed memory.",
+   "risk": "A use-after-free read could occur, leading to a kernel bug."
+  },
+  "b4a00dedc5cc6f6f98c07ec1b54d24a817d9fc88": {
+   "what": "The fix takes a temporary parent reference before unlinking the child and drops it after the disconnect notification completes. This keeps the listener socket alive across the unlink and through the callback.",
+   "risk": "The listener could be freed before the disconnect notification finishes reading it, causing a use-after-free."
+  },
+  "6d91353f6dbcc5c4fbb47bbd0c7f885453cfc939": {
+   "what": "The fix wraps the open-time devcoredump reset with hdev->lock so that the receiver finishes its state check and copy with valid cursors or safely skips the copy. This prevents a race where a reset zeroes out dump data while it is being read.",
+   "risk": "A nonempty copy to address zero can happen, resulting in a NULL pointer dereference and crash."
+  },
+  "817cbcab91fe870e5b69c835cbd708242c9f8c8e": {
+   "what": "The fix keeps the RCU read-side section active through the blocked-key comparison and the warning message before releasing it. This delays the reclamation of the LTK record until the finder has finished reading its values.",
+   "risk": "A use-after-free read can occur when comparing a long-term key that was concurrently removed and freed."
+  },
+  "801fb950cae7048eb7d83b18857d1ca37b8cd5a4": {
+   "what": "The fix closes dequeued children without taking their socket locks and sets the listening socket state to BT_CLOSED early while holding its lock. This avoids taking locks in reverse order and prevents new children from being enqueued during cleanup.",
+   "risk": "A lock inversion could trigger a deadlock."
+  },
+  "f5a427b16e45210dee656b0860728f3d496dee85": {
+   "what": "The fix destroys the command and ACL RPMsg endpoints before freeing the hci_dev structure. This ensures incoming data callbacks do not run after the device has been freed.",
+   "risk": "An endpoint callback could execute with an already freed hci_dev pointer, passing invalid data to the Bluetooth core."
+  },
+  "9b851b09b392da68bd715601f10a5adb2d8d19b8": {
+   "what": "The fix takes an explicit reference to the parent device to ensure it remains valid for the connection device's entire lifecycle and restores a specific TTY filter. This eliminates a race condition where child devices are concurrently unregistered during reparenting.",
+   "risk": "A NULL pointer dereference can occur in klist_put() during concurrent device unregistration."
+  },
+  "66d6ef18548ae6d7dd452b84115fc82c0a73a4ea": {
+   "what": "The fix adds lock_sock() in l2cap_sock_kill() to properly synchronize with l2cap_sock_cleanup_listen(). This prevents lockless reads from observing a NULL channel pointer.",
+   "risk": "A null pointer dereference can occur when reading the channel pointer."
+  },
+  "d4bfa78fd67929b62b02013c107973e0c5b7aa9a": {
+   "what": "The fix adds a check for sk_state == BT_LISTEN after acquiring the socket lock in the new connection callback. It also adds missing lock_sock() calls around socket state writes to avoid data races.",
+   "risk": "A new socket could be added to an accept queue after cleanup, resulting in a use-after-free on a dangling parent reference."
+  },
+  "884cf2cc957da7ac178a0e6c6c69ddfec0481cc8": {
+   "what": "The fix clears the sockaddr structure with memset before filling it in iso_sock_getname(). This ensures any unwritten padding or fields do not leak kernel stack data to user space.",
+   "risk": "Uninitialized kernel stack bytes, including padding and unwritten broadcast fields, are copied and leaked to user space."
+  },
+  "2b66c83ff1751d6bd3201b3017206262ab46dc05": {
+   "what": "An internal Bluetooth data structure was accessed without proper locking, allowing it to be deleted concurrently. The fix uses a specific protocol lock to guard this data during access.",
+   "risk": "This could lead to a Use-After-Free vulnerability and system instability."
+  },
+  "add463a65802bb117e4a17b8c00d747fa70399fc": {
+   "what": "A cryptographic encryption key could be deleted in the middle of being looked up and used because the lookup protection ended too early. The fix keeps the protection active across the entire lookup and usage sequence.",
+   "risk": "This caused a Use-After-Free read error and potential system crashes."
+  },
+  "ebc4f217c1fbe8364b5ef2ad8e3a8e9a1b2701a7": {
+   "what": "A peer link key could be freed while it was actively being read to derive a new encryption key. The fix extends the read protection window to cover the entire duration until the key's values are fully consumed.",
+   "risk": "This resulted in a slab use-after-free error."
+  },
+  "226fa3b676cbf2236f803bccd347462433ffc2c8": {
+   "what": "A socket option configuration allowed a zero window size to be stored and sent to peers. The fix uses a default transmit window instead when a zero value is provided.",
+   "risk": "The commit message does not specify what could happen without it."
+  },
+  "c1398cf11b31a94c27ed810ba69515e0df5ce379": {
+   "what": "A connected Bluetooth channel could have its operational mode changed by a peer without re-allocating necessary sequence lists. The fix rejects any configuration response that tries to change the mode of an already connected channel.",
+   "risk": "The next out-of-sequence packet would cause a kernel write through a NULL pointer."
+  },
+  "86ef0f58bdecdedb3a1240971c56d71b7e4ce3fc": {
+   "what": "When pending Bluetooth commands were flushed during power off, an incorrect byte was read to determine the response status, causing errors to be falsely reported as successes. The fix correctly passes the intended status set by the callers.",
+   "risk": "Commands like Start Discovery were answered with a false success status instead of indicating the adapter was powered off, crashing userspace programs that did not expect zero-length successes."
+  },
+  "40eb4b18ad167b63644c27fa67a7400ba050379a": {
+   "what": "A hardware error logging function printed a string payload without verifying that it was properly null-terminated. The fix explicitly bounds the print operation using the exact length of the buffer.",
+   "risk": "This could lead to a buffer over-read."
+  },
+  "4c94557dd02569efa6c1072a0439addaef9a5224": {
+   "what": "Adding a BIS connection failed to properly track the reference count (hold) on its parent connection. The fix takes a proper hold on the parent before linking and releases it if the linking fails.",
+   "risk": "Unlinking the child could prematurely drop the parent's hold and schedule it for disconnection while its socket was still in use."
+  },
+  "e93fad891c72deb84cae49430163b384ebcc92b1": {
+   "what": "A security filter masked command opcodes in a way that allowed unprivileged sockets to use reserved opcodes by accidentally aliasing them to allowed commands. The fix explicitly rejects any out-of-range opcode values that cannot be properly represented by the filter.",
+   "risk": "Unprivileged sockets could bypass security checks by submitting reserved commands that alias allowlisted ones."
+  },
+  "e06d549fcd4a0ba381ed67ddf1ab3c7a6ca4314c": {
+   "what": "Certain connection paths failed to take proper reference holds or mismanaged existing ones when reusing connections. The fix ensures reference holds are consistently and correctly acquired or dropped across connection states.",
+   "risk": "The commit message does not specify what could happen without it."
+  },
+  "4e93c65f87825e1e012bce56615320aeb123815d": {
+   "what": "The driver attempted to write to the serial port after it was already closed during a cleanup path. The fix checks if the Bluetooth UART protocol is ready before trying to write to the port.",
+   "risk": "It could cause a kernel NULL pointer dereference or use-after-free crash."
+  },
+  "352a59dc1f4a41314b6f827c17e16af7ca88271a": {
+   "what": "The 6LoWPAN subsystem scheduled a delayed background task to handle enable state changes that could outlive module removal and debugfs teardown. The fix runs the enable state transition synchronously instead of using a deferred work item.",
+   "risk": "The worker could access freed memory and cause a slab use-after-free error."
+  },
+  "1b0d946d6f08bd39211385bc703a440911b41e46": {
+   "what": "The UART layer failed to clear the sending state flag when canceling a pending write work item during close operations, which blocked future writes. The fix clears this flag and improves how work items are canceled, flushed, and re-enabled.",
+   "risk": "Future writes to the reopened device could be permanently blocked."
+  },
+  "6f5fb689fdf80bdd143f22a502f9eb1f3c85e286": {
+   "what": "Building advertising data could prepend a Flags structure to a fixed-size buffer without properly verifying that the total data still fit, leading to a buffer overflow. The fix ensures the kernel only prepends the flags when there is enough room, dropping them otherwise.",
+   "risk": "It could result in a stack out-of-bounds write."
+  },
+  "f99caa0d2467c1b7f467a8acb8fc8dd006e48a8f": {
+   "what": "Clearing queued command-sync entries invoked destroy callbacks while holding an internal lock, which conflicted with other paths taking locks in the opposite order. The fix detaches the entries to a local list and runs the callbacks after releasing the lock.",
+   "risk": "It could cause a circular locking dependency and potential deadlocks."
+  },
+  "d7e77168da348d8ac0fdb3b3aa7ce1ccc83208a7": {
+   "what": "Various advertising functions looked up advertising instances without holding the main device lock, allowing them to be concurrently freed by other threads. The fix ensures instances are safely looked up, copied, or protected under the proper locks.",
+   "risk": "It could lead to a use-after-free vulnerability."
+  },
+  "8a119ba64f33dd9ab265d3b978f7811a80b7fe8a": {
+   "what": "The SMP layer created a BR/EDR security channel even when the controller was powered off or lacked LE capability. The fix restricts channel creation to occur only when SMP is properly registered and guards it with locks.",
+   "risk": "It could leave stale channels that cause warnings and memory leaks."
+  },
+  "e8764a6946341e9ee809393386e7b815179c5f5f": {
+   "what": "The SMP implementation used device data pointers without checking if they were successfully initialized. The fix adds a check for null data before using the SMP_DEV macro.",
+   "risk": "Receiving certain pairing packets when data is missing could cause a null pointer dereference."
+  },
+  "cfdd650c5dabbd2f59a0e916aa8ef3f1965a3b4b": {
+   "what": "The management interface allocated index list buffers based on an initial count that could change before a second pass populated them. The fix sizes the buffer using the total number of controllers upfront.",
+   "risk": "It could cause a buffer overflow."
+  },
+  "674006912777747170ad70d7727804ad4f2d047f": {
+   "what": "The LE accept-list traversal accessed list entries without holding the device lock, while concurrent HCI events could modify and free those nodes. The fix copies the necessary address and type information under the lock before processing them.",
+   "risk": "It could cause a slab use-after-free error."
+  },
+  "19b4e5701712f74d005cc66a36374559e8dfd281": {
+   "what": "A Bluetooth receive work queue could be scheduled after or during the work queue draining process when closing a device, causing a kernel warning. The fix uses RCU synchronization to ensure all pending work items are queued before draining begins, and drops frames afterward.",
+   "risk": "Kernel warning messages and potential workqueue errors during device closure."
+  },
+  "c5ebb0245fe927cf5fa33510a9cb2799c4a2dd01": {
+   "what": "The kernel accepted out-of-spec TxWindow values like zero or values above 63 in L2CAP configuration requests, which led to undefined behavior or kernel crashes. The fix rejects invalid TxWindow values, replies with an error proposing the default value, and rejects zero sizes internally.",
+   "risk": "A remote kernel crash (oops) or undefined behavior."
+  },
+  "6320736af7dcb90da6ee9fd651ecc11c564d45b7": {
+   "what": "The kernel allowed peers to send configuration messages and responses in invalid connection states, incorrectly promoting or changing channel states. The fix adds state checks to properly accept, defer, or ignore configuration and connection messages based on the current channel state.",
+   "risk": "Channels could be incorrectly promoted to connected or modified while closing or disconnecting."
+  },
+  "213e7a99bea19e2f29f394321b86c792eec73a24": {
+   "what": "A quality report management request could invoke a driver callback after the underlying module had already been unloaded. The fix checks for device unregistration immediately after acquiring the request lock and serializes the close operation to prevent accessing released memory.",
+   "risk": "An instruction-fetch page fault and kernel crash."
+  },
+  "8c27d7d06e21ba9455ddae4e14f364c57f095cba": {
+   "what": "Unregistering a 6LoWPAN network device used standard list deletion which poisoned forward links while RCU readers were still traversing them. The fix uses RCU-safe list deletion to preserve forward links until readers finish.",
+   "risk": "An invalid pointer access and general protection fault."
+  },
+  "b508a2a2d846ccc4c8f691e4e3dfca6f97dfe85a": {
+   "what": "The function l2cap_ecred_conn_rsp() iterated over a list and deleted channel members without holding their reference counts, leading to use-after-free conditions. The fix holds the channel reference count while using the channel after deletion.",
+   "risk": "A use-after-free vulnerability and potential kernel crash."
+  },
+  "b1f24c1ab52345e810c42a1a81286cb5a7c92252": {
+   "what": "Unregistering a Bluetooth device waited for a massive backlog of queued commands to time out individually, causing long system hangs. The fix stops the worker from taking new entries once unregistering starts, wakes waiting requests with an error, and cancels the work quickly.",
+   "risk": "Tasks can block and hang the system for minutes or hours."
+  },
+  "f0ca020cbb9bb7f3f4ea8ba1dfcf30a282aec91e": {
+   "what": "Bluetooth BNEP and network transmit functions read packet headers without verifying that the packet data actually existed, leading to out-of-bounds reads. The fix uses packet boundary checks to verify header lengths before reading them.",
+   "risk": "Out-of-bounds heap reads and information leaks."
+  },
+  "0fcd4dad555c96e0bd3a1b8c569f989be85c7341": {
+   "what": "Connection holds returned for ISO channels were not released when a channel association failed or hit an idempotent case where the socket was already attached. The fix detects these cases and releases the unused reference holds.",
+   "risk": "Reference leaks and improper resource management."
+  },
+  "71af682ba4692c2ed9ace4c3d4ca462ae368c029": {
+   "what": "Pending mesh transmission objects were freed on cancellation while still queued in a work list, causing subsequent work processing to use freed memory. The fix ensures pending mesh entries are properly dequeued from the work list before being freed.",
+   "risk": "A use-after-free error and kernel crash."
+  },
+  "120d8dc042e3d45073bb6e50ee7b058a0b182627": {
+   "what": "Memory allocated for advertising instances was leaked when queueing failed or when entries were cancelled because they lacked a destroy callback to free the data. The fix introduces a destroy callback to properly release the buffer and handles the cleanup when it cannot be queued.",
+   "risk": "Memory leaks can occur."
+  },
+  "42de40abe25db9211107af8896d0fd741f10648d": {
+   "what": "The SCO setup context and its stored connection pointer could be leaked if cancelled or if submission failed, because it lacked a proper destroy callback to release them. The fix ensures both the connection and context are held and properly released via a destroy callback and in the failure path.",
+   "risk": "Memory leaks and issues with freed connections can occur."
+  },
+  "502adc06ba76dee19c292ae4a07d74d202fe734d": {
+   "what": "The virtbt_setup_zephyr() function read a build information string from the response without checking its length, allowing it to read past the end of the data if the backend only answered with a status. The fix limits the string printing to the bounded length of the received data.",
+   "risk": "Out-of-bounds reads could leak adjacent slab memory into the kernel log and debugfs file."
+  },
+  "f396f4005180928cd9e15e352a6512865d3bc908": {
+   "what": "When btmtk_isopkt_pad() failed, a previously allocated URB structure was not freed. The fix adds usb_free_urb() to the error path.",
+   "risk": "A memory leak of the URB structure occurs."
+  },
+  "79a2d4678ba90bdba577dc3af88cc900d6dcd5ee": {
+   "what": "The packet RX path did not safely handle concurrent modifications or deletions of connections because lookups were performed outside of proper locking. The fix moves the lookup of connections to protocol receive handlers inside a single critical section.",
+   "risk": "Use-after-free crashes and concurrency issues can occur."
+  },
+  "fc4527d1e1b655a61824cb02a9e07753d90fdf47": {
+   "what": "When bt_skb_alloc() failed in btrtl_initialize(), the error return variable was not updated from zero, causing it to return a NULL pointer instead of an error code. The fix sets the return variable to -ENOMEM before jumping to the error cleanup path.",
+   "risk": "A NULL pointer dereference can occur in btrtl_download_firmware()."
+  },
+  "7c8dcf322b0d978c80001632c1206d5fe1ee9ba7": {
+   "what": "mgmt_powering_down() accessed command parameters after releasing its protection lock, allowing the command to be concurrently unlinked and freed. The fix ensures the lookup and reading of parameters are performed while holding the lock.",
+   "risk": "A use-after-free vulnerability can occur."
+  },
+  "f50b32aa233d4687af2d241ddcb572da969e8989": {
+   "what": "L2CAP response handlers matched channels by identifier without verifying whether they actually sent the corresponding request, allowing unsolicited responses to manipulate or delete channels. The fix extends request-response matching rules and checks to ensure only valid, outstanding requests are accepted.",
+   "risk": "Unsolicited responses can bypass deferred setup, delete established channels, or leave unaccepted sockets and channels allocated."
+  },
+  "cf87709d7ff83b4de5d42b61e4a9806fe374cb9d": {
+   "what": "Firmware could omit optional TLVs, leaving stack-allocated structure fields uninitialized with stale memory data. The fix clears the structure in btintel_read_version_tlv() before parsing so missing fields default to zero.",
+   "risk": "Stale kernel stack contents could be logged and copied back to userspace, leaking sensitive data."
+  },
+  "64aabf94ecccb1120a63b4ee5a6761871a181a41": {
+   "what": "The fix sets `.owner = THIS_MODULE` on the Bluetooth selftest debugfs file operations so that debugfs keeps the module pinned while its files are open. Previously, opening these files failed to take a module reference, allowing the Bluetooth module to be unloaded while a file descriptor remained open.",
+   "risk": "Closing the file descriptor after unloading the module led to accessing unmapped memory, triggering a kernel oops."
+  },
+  "2a3e2287877b1ee40ffb80b7d769b633866533f3": {
+   "what": "The fix sets `.owner = THIS_MODULE` on all debugfs file operation tables in `hci_debugfs.c` to prevent unloading the Bluetooth module while any of those debugfs files remain open. Previously, these tables lacked the module owner reference, allowing the module to be unloaded while user space held an open file descriptor.",
+   "risk": "Closing the file descriptor after the module was unloaded caused an access to unmapped memory and triggered a kernel oops."
+  },
+  "86b55991d3cd690e73c5ef8d20b75ae4905b357a": {
+   "what": "The fix explicitly documents and checks an invariant in `__l2cap_chan_add` using `WARN_ON_ONCE` and adds socket locking and pre-checks to prevent channels from being added multiple times due to a race condition. The commit message does not specify what the previous code did beyond violating the assumption that a channel is linked at most once.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "56c2b5831d39dc84aad2573dc3e197af1a872a05": {
+   "what": "The fix ensures that non-deferred pending ECRED channels are properly accounted for in `l2cap_chan_connect()` to prevent exceeding the maximum limit. Previously, only deferred channels were counted, which could allow too many channels to connect simultaneously.",
+   "risk": "This could result in an out-of-bounds write of a two-byte value (`__le16`) outside the array and cause an invalid ECRED connection request to be sent."
+  },
+  "7e1e4047200fd7519f9bdfe8a001437715e618b4": {
+   "what": "The fix changes connection lookup to check the specific connection rather than the device, preventing lookup failures when multiple Low Energy connections are pending. Previously, having multiple connections in the connecting state could cause the system to miss reporting a connection failure.",
+   "risk": "The failed connection leaked permanently in the connecting state, and all subsequent connection attempts to any peer failed with `-EBUSY` until the adapter was reset."
+  },
+  "c7e9a8cb6918656884a0757c92465075c7555ffa": {
+   "what": "The fix adds a missing call to `pm_runtime_dont_use_autosuspend()` during teardown in `intel_set_power()`. Previously, when an autosuspend delay was negative, a runtime power management reference count was left unbalanced upon power-off.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "853a92b97ca547a7ddd9790ff90651b2fd943498": {
+   "what": "The fix adds a missing call to `pm_runtime_dont_use_autosuspend()` in `h5_btrtl_close()` during driver teardown. Previously, if the autosuspend delay was negative, the runtime power management reference count remained incremented and unbalanced.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "dc6b7c771a963e20aedf4a21ffa22543b9837ba8": {
+   "what": "The fix adds a missing call to `pm_runtime_dont_use_autosuspend()` in `bcm_close()` during driver teardown. Previously, if the autosuspend delay was negative, the runtime power management reference count remained incremented and unbalanced.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "ce57442a379212fe3fda59c9437ee8217eceb5b1": {
+   "what": "The fix replaces the `SOCK_DEAD` check with a dedicated `BT_SK_KILLED` flag and uses socket locking to ensure ISO sockets are properly cleaned up and destroyed when released. Previously, an early-return check was always true because sockets were marked dead, causing socket references to leak and cleanup functions to never be called.",
+   "risk": "Socket references leaked, preventing the destruction handler from running."
+  },
+  "e054c1a6ae7310d2815778fddb87da616e11c255": {
+   "what": "The fix improves handling of ISO packet sequences by properly tracking unfinished starts, checking packet lengths before writing, and rejecting malformed or too-short end packets. Previously, malformed packet sequences could leak connection buffers or cause kernel panics when writing data.",
+   "risk": "The kernel could leak connection buffers or panic when handling malformed packets."
+  },
+  "5edcc018fa6e80b2c478454a4a8229c23d67c181": {
+   "what": "The fix ensures that device timers are properly disabled and quiesced before a Bluetooth device structure is freed during teardown. Previously, a timeout could fire after the structure was freed, resulting in a use-after-free bug.",
+   "risk": "It could lead to a use-after-free vulnerability, potentially causing crashes or security issues."
+  },
+  "2b2bf47cd75518c36fa2d41380e4a40641cc89cd": {
+   "what": "The fix moves wake reason storage to occur after individual event handlers validate the minimum payload length of incoming Bluetooth events. Previously, wake address storage was triggered before bounds checking, allowing short event frames to slip through.",
+   "risk": "It could allow short HCI event frames to bypass length checks, potentially leading to out-of-bounds memory access or other parsing errors."
+  },
+  "00fdebbbc557a2fc21321ff2eaa22fd70c078608": {
+   "what": "The fix cancels L2CAP timers before acquiring the connection lock and uses disable functions to prevent them from being rearmed. Previously, canceling them while holding the lock could cause a deadlock if a timer callback was already executing and trying to acquire the same lock.",
+   "risk": "It could cause a deadlock, freezing parts of the Bluetooth subsystem."
+  },
+  "4d4a9dd600dfdb958465771cdcc6e470f7363c37": {
+   "what": "The fix changes the default accept mask for periodic advertising sync events from starting with a pre-set accept flag to starting at zero, letting protocol connection indicators decide. It also ensures that only established syncs are terminated, preventing issues where unaccepted or failed syncs block future attempts.",
+   "risk": "Subsequent periodic advertising syncs to the same source can fail until advertising stops."
+  },
+  "7f08b6ef44fa17f1a5ad3926663ddb5abe6ff68a": {
+   "what": "The fix adds proper locking around advertisement monitor lookups and memory freeing by taking the main device lock during these operations. Previously, these actions modified internal monitor tracking structures without the required lock protection while other processes read them.",
+   "risk": "It could lead to memory corruption or race conditions due to concurrent modifications of advertisement monitor structures."
+  },
+  "b49abf5f92ea0e03ebc0fe41ce4af87b094fe9b5": {
+   "what": "The fix replaces blind flag-toggling in debugfs writers with explicit setting or clearing, and properly serializes the operations with locks. Previously, concurrent writes could race, causing the kernel's flag states to become desynchronized from the actual hardware or channel states.",
+   "risk": "Kernel flags can drift out of sync with actual hardware and channel states, leading to leaked resources or invalid control states."
+  },
+  "1d7a527788584e4a88ccc532ed73bfdacd0b1e74": {
+   "what": "The fix adds proper locking, handle tracking, and cleanup handling around Bluetooth mesh transmissions and pending lists. Previously, missing locks and raw pointer usage caused list corruption and use-after-free bugs when mesh transmissions were cancelled or closed.",
+   "risk": "It can lead to memory corruption, list corruption, and use-after-free vulnerabilities."
+  },
+  "cb3251457da29ac1118f130bf45ac696421594a8": {
+   "what": "The fix ensures that local Enhanced Flow Specification (EFS) values are only copied if an EFS option was actually received in a response. Previously, uninitialized on-stack data could be used if the response omitted the EFS option.",
+   "risk": "It could lead to the use of uninitialized stack data, resulting in unpredictable behavior."
+  },
+  "4e0dc0523bd98adbd45ce1c66dd1a96d4f6a3ec9": {
+   "what": "The fix rejects a rotation duration value of zero when configuring multi-advertising parameters. Previously, a zero duration caused the scheduling workqueue to spin in an infinite loop without any delay.",
+   "risk": "It can cause a CPU-spinning infinite loop in the workqueue, degrading system performance or freezing the kernel."
+  },
+  "c592dfe9637c65eeaff4c9f6fd869f39ad7ae472": {
+   "what": "The fix wraps the lookup and usage of advertising instances in `hci_schedule_adv_instance_sync()` with the appropriate device lock. Previously, the instance could be freed concurrently by other threads while being accessed.",
+   "risk": "It could lead to a race condition and use-after-free or memory corruption issues."
+  },
+  "6a296a4658124490d7dddd2b751e5f9ae5c5aec7": {
+   "what": "The fix ensures that hci_powered_update_sync() properly takes the hci_req_sync_lock() lock when issuing synchronous HCI commands. Previously, it was called without this lock, causing races with other request users.",
+   "risk": "It does not say what the effect is."
+  },
+  "f8ba3e2e82f06cbd469d6ee249fbf86c138247c9": {
+   "what": "The fix holds the open_mutex lock from the packet-side pointer check until hci_recv_frame() returns, ensuring the device pointer remains valid and preventing it from using a freed device allocation. It also releases the mutex on the missing-device error path.",
+   "risk": "Without it, an incoming packet write can overlap with device creation and cause a use-after-free bug by accessing freed memory."
+  },
+  "58d8a0955065fb00824865dca5b573a1becbb1ca": {
+   "what": "The fix flushes suspend_work a second time after removing the debugfs entries and before unregistering the controller. This drains all remaining work while the controller and driver data are still alive.",
+   "risk": "Without it, an active writer can queue work after the initial flush, leading to a use-after-free error when the suspend worker attempts to access a freed mutex after the device is unregistered and freed."
+  },
+  "f5cd268af1c6f87fb3847e98274e22b8c6324aa4": {
+   "what": "The fix moves the cleanup logic into le_conn_complete_evt() to clear explicit_connect, delete parameters if they only existed for it, and put report parameters back on pend_le_reports. Previously, hci_connect_le_scan_cleanup() stopped clearing explicit_connect after a successful connection, leaving parameters in an incorrect state.",
+   "risk": "Without it, the kernel keeps scanning for a device and connects to it as soon as it advertises, even though no one asked for it anymore."
+  },
+  "f0cf5a24cefeb629876bd15d668ff062c8655e28": {
+   "what": "The fix initializes the IRK value and RPA before publishing a newly allocated IRK to hdev->identity_resolving_keys. Previously, it published the IRK with its identity address first and initialized its value and RPA afterward.",
+   "risk": "Without it, RCU readers traversing the new entry during that window can see a zero or partially initialized IRK."
+  },
+  "491d2212ea0f0f6a3abbd67729df0c6a3ec9c58a": {
+   "what": "The fix uses __skb_put_padto() instead of skb_pad() so that the socket buffer (skb) is left to the caller on error rather than being freed internally. This prevents the caller from attempting to free the same skb a second time.",
+   "risk": "Without it, an ISO padding failure causes a double free of the socket buffer (skb)."
+  },
+  "115e6a21c88a5f708b2b025f7567ab78a782a74f": {
+   "what": "The fix holds the conn->lock in l2cap_connect_cfm() when modifying the channel list. Previously, this lock was not held during this function.",
+   "risk": "It does not say what the effect is."
+  },
+  "79ff49a72c06abdf76872dccc687e2a83c4f407f": {
+   "what": "The fix uses the l2cap_chan_close_unlocked() helper in l2cap_sock_shutdown() to ensure that conn->lock is properly held for l2cap_chan_close(). Previously, a race condition could cause l2cap_chan_close() to be called without holding the required lock.",
+   "risk": "It does not say what the effect is."
+  },
+  "c9c15d4d8956df8c564f7c210e4dc5b9b820d97a": {
+   "what": "The fix parses DDC record lengths using unsigned storage so that 0xFF does not wrap, and adds validation checks to reject records smaller than the three-byte header, exceeding U8_MAX, or exceeding remaining firmware bytes. Previously, these record lengths were not properly validated.",
+   "risk": "It does not say what the effect is."
+  },
+  "d236517c264e41dc09833c708ef23bccb7a91219": {
+   "what": "The fix shuts down coredump processing during unregister by closing the producer gate under dump_q.lock before disabling works, and freeing active buffers and queued packets under hci_dev_lock. Previously, disconnecting during an active dump left coredump works live, allowing them to access hdev after it was freed.",
+   "risk": "Without it, disconnecting during an active dump lets coredump workers access hdev after it has been freed."
+  },
+  "a086c0892969bf8a0151b0f12bd14a68827c88b2": {
+   "what": "The fix ensures that Bluetooth Intel version TLV values are checked to be long enough for their specific type and that responses contain the Command Complete Status field. This prevents out-of-bounds reads caused by short values.",
+   "risk": "A short value could cause an out-of-bounds read."
+  },
+  "44c98fd082eafd49d55a8a4077ff488175b2fe24": {
+   "what": "The fix validates the MTU value in remote parameter negotiation frames to prevent it from being zero, clamping it to a default value instead. This avoids an infinite loop when fragmenting data.",
+   "risk": "An infinite loop allocating zero-length packets could exhaust all system memory."
+  },
+  "2f5d635ad5906b0235bc0c870e8beba3116e1e98": {
+   "what": "The fix holds a reference count on the connection during connection callbacks in the Bluetooth synchronisation layer. This prevents the connection from being freed while the sync task is running.",
+   "risk": "A use-after-free vulnerability could occur if the connection is freed while the task is running."
+  },
+  "0d255e63fcf3f13a570d7ac11678fa1164ac015c": {
+   "what": "The fix holds the socket reference count in the ISO connection ready handler and ensures socket clearance happens only under the proper lock. It also rechecks that the socket remains valid after locking.",
+   "risk": "A use-after-free on the socket could occur due to concurrent closing."
+  },
+  "9ca7053d6215d89c33f28893bfd1625a32919d3f": {
+   "what": "The fix snapshots required Bluetooth ISO socket fields under the socket lock before calling the route lookup function. This prevents data races caused by concurrent modifications from system calls like connect or setsockopt.",
+   "risk": "Data races could occur when fields are modified concurrently."
+  },
+  "8b55108e8ebf0c8b670035066afc42f70e9543e0": {
+   "what": "The fix changes the teardown order so that a broadcast isochronous group is terminated and waited for before its periodic advertising is disabled and removed. It also ensures proper waiting for completion events from the controller.",
+   "risk": "Controllers could fail to respond properly or leave advertising instances orphaned and cause teardown failures."
+  },
+  "5052141b19fe0ab2863a12a0dcffac9aac6c8006": {
+   "what": "The fix passes the selected legacy advertising schedule ID to both callbacks in the pending command's user data and retains the requested ID for replies. This ensures the correct advertising instance is scheduled instead of repeating the current one or losing the ID.",
+   "risk": "The wrong advertising instance could be scheduled."
+  },
+  "775eca0c3df2f0272f21ebc8c812ad010fd47243": {
+   "what": "The fix frees the command response data structure after Microsoft vendor monitor command callbacks finish parsing it. It also initializes RSSI fields earlier to prevent uninitialized data exposure and locks the handle map lookup.",
+   "risk": "Memory leaks from unreleased response buffers and exposure of uninitialized fields could occur."
+  },
+  "0434cd10518c1b58ca3f5366341f0b1c469afbca": {
+   "what": "The fix acquires the device lock around the entire Microsoft vendor event processing block and during prefix updates. This protects the event prefix from being accessed while it is being freed and reallocated.",
+   "risk": "An event received while the controller is being opened could access freed memory."
+  },
+  "8984b72f9508b2d03c58a82d73881b5e1e5f5bc4": {
+   "what": "The fix ensures that looking up extended advertising instances is performed under the device lock. It also restricts instance usage to values copied while that lock is held.",
+   "risk": "Races with the removal of the instance could lead to invalid memory access."
+  },
+  "76248359ac32e97cd7d1bd55a4c94a2ad4009871": {
+   "what": "A pointer to an SDU was used after it had already been freed because it was not cleared quickly enough before the receive callback and credit updates. The fix clears the SDU pointer prior to invoking the callback.",
+   "risk": "A use-after-free bug can occur, leading to crashes or unpredictable behavior."
+  },
+  "d9a1bd14caf5d235499319f7aee9e641c12d90a9": {
+   "what": "A connection was added to a connection hash table before its underlying device was fully initialized. The fix initializes the device before publishing the connection.",
+   "risk": "A use-after-free bug can happen when a concurrent process looks up and deletes the connection, leading to a kernel crash."
+  },
+  "4728474344793dd67956e03a2cb244b71383ef7c": {
+   "what": "The Set Default Runtime Configuration command was incorrectly responding with an invalid-parameter status opcode meant for system configuration instead of runtime configuration. The fix uses the correct runtime configuration opcode for the status event.",
+   "risk": "A management client cannot properly match the command status response to the request it originally sent."
+  },
+  "15a80cc8263abd50132a05d1b06824de8e28abcb": {
+   "what": "Incoming LE and ECRED channels retained the peer's request identifier after an immediate response, allowing later requests to reuse the identifier and incorrectly match unrelated channels. The fix stores the identifier only when deferring a response and clears it appropriately after sending.",
+   "risk": "Incoming connections can be incorrectly rejected or mishandled."
+  },
+  "5d005ded2cb14531c4d4ab5d02383407c75dbee6": {
+   "what": "Incoming Bluetooth data was processed before the encryption key size was fully read from the controller, causing pairing requests to fail if they required a larger key. The fix holds incoming data in a pending queue until the encryption key size reply is processed.",
+   "risk": "Pairing requests can be erroneously rejected with an encryption key size error."
+  },
+  "737139f4157d302292a6b937d96922879ecabfa3": {
+   "what": "Controllers without extended advertising failed to re-enable advertising upon resume because a scheduling check incorrectly evaluated an internal flag and aborted with an error. The fix directly enables advertising instance 0x00 for such controllers during resume.",
+   "risk": "Controllers stop advertising silently after system operations like scanning or suspension."
+  },
+  "8368f0c2cde48c09ed70644059f24172b0c59f52": {
+   "what": "The debugfs file for 6LoWPAN control omitted its module owner pointer, allowing userspace processes to keep the file open while the module was unloaded. The fix sets the module owner property so debugfs prevents module unloading while open file descriptors exist.",
+   "risk": "A kernel page fault or oops can occur when closing the file descriptor after the module has already been unloaded."
+  },
+  "74847177eca5638827ab74cdf77f0b10fc40ca6c": {
+   "what": "Inquiry cache timestamps used 32-bit integers which truncated the upper bits of system uptime counters on 64-bit systems after five minutes. The fix changes these timestamps to use unsigned long variables matching the width of system jiffies.",
+   "risk": "Outgoing BR/EDR connections incorrectly fall back to slower fallback modes after the system runs for more than five minutes, lengthening paging times."
+  },
+  "8879e3e0a84a86954c855caceead4867e74a9a27": {
+   "what": "Drivers read MediaTek WMT event fields directly without checking if the received data buffer was large enough to contain them. The fix adds proper length validation before accessing any fields.",
+   "risk": "Malformed or short firmware events can cause the driver to read past the end of the data buffer."
+  },
+  "e8241766794cf551d787fa3a77c0d54bbea6f6aa": {
+   "what": "A service data helper function read a 16-bit UUID without first verifying that the data payload was large enough to hold it. The fix adds a length check to ensure the data is at least the size of a UUID16 before reading.",
+   "risk": "Malformed data packets can cause the system to read past the end of a buffer."
+  },
+  "a9355799343e10014f2acfd4b6844d2335ecafea": {
+   "what": "When reading local version information fails during vendor detection, the code incorrectly returns 0 instead of propagating the error. The fix returns the actual error code (PTR_ERR(skb)) instead.",
+   "risk": "Setup failures from the HCI core are masked, hiding underlying Bluetooth vendor detection issues."
+  },
+  "941929abe5feaed672b9a52e330e547d333240c6": {
+   "what": "The kernel incorrectly cleared the advertising state flag (HCI_LE_ADV) even when connections failed or were cancelled, leaving the host out of sync with the controller. The fix ensures this flag is only cleared when a connection is actually established.",
+   "risk": "The host may believe advertising is turned off while the controller is still advertising, causing subsequent advertising commands to fail or get stuck in a retry loop."
+  },
+  "ed5fb41d3b6b6e665e7f97fd54bd1f9531c7477f": {
+   "what": "A function unconditionally tried to re-enable advertising on failed low energy connections, even for outgoing central connections where it is not needed. The fix adds a role check so advertising is only re-enabled for the peripheral role.",
+   "risk": "Redundant advertising restarts can cause command rejections, leading to an endless retry loop that spams logs until Bluetooth is restarted."
+  },
+  "cb19774faa57c51efa189d8b8606aeabccebc53b": {
+   "what": "Synchronous HCI commands that time out left an internal tracking flag set while clearing the associated data buffer, causing a mismatch. The fix clears this flag whenever the last request is dropped to keep tracking states consistent.",
+   "risk": "Subsequent synchronous commands will fail and time out even if the controller answers, potentially causing permanent hardware hangs that require binding resets or reboots."
+  },
+  "525daaea459fc215f432de1b8debbd9144bf97b0": {
+   "what": "The device close path now sets a specific flag (HCI_CMD_DRAIN_WORKQUEUE) to prevent queuing new timeouts during resets. The fix ensures work queues are handled properly when closing the device.",
+   "risk": "Timeouts could be incorrectly queued while the hardware workqueue is being drained."
+  },
+  "6ec3185fbc3528f2284c347fb9bd8be6fa672ed4": {
+   "what": "Certain controller firmwares incorrectly reported packet classification capabilities, causing standard packets to be misclassified as ISO data channels. The fix adds a check to verify if the controller actually supports ISO channels before attempting classification.",
+   "risk": "Packets may be incorrectly reclassified, causing various Bluetooth bugs and crashes."
+  },
+  "47c03902269aff377f959dc3fd94a9733aa31d6e": {
+   "what": "The advertising data creation function attempted to add specific flags and power values without checking if there was enough available space. The fix adds bounds checking before adding these elements.",
+   "risk": "Buffer overflows or memory corruption may occur, leading to potential crashes."
+  },
+  "62fd917f6d2df1a399a453138c2b7cbd563f8f95": {
+   "what": "The serial port closing routine failed to properly disable background transmit work before releasing the port. The fix ensures write tasks are safely stopped and synchronized before the port is closed.",
+   "risk": "The driver could attempt to write data through a released and freed TTY port, causing memory corruption or crashes."
+  },
+  "e428ab70fb3398e835e5d70ba4839e7c06583b83": {
+   "what": "Link key updates lacked proper locking across different execution paths, allowing concurrent unpairing or key loading to free entries while they were still being referenced. The fix introduces a dedicated lock for link keys to safely serialize updates.",
+   "risk": "Data races could occur when modifying link keys concurrently, leading to memory corruption or crashes."
+  },
+  "ee43bade37c4578b52a76cf0cdb199d3c0019506": {
+   "what": "Serial device flushing could free partial transmit frames while a background worker was still trying to send them. The fix disables and drains the transmit work before releasing frames during a flush operation.",
+   "risk": "Use-after-free errors can occur if the worker resumes using a freed memory frame, leading to system instability or crashes."
+  },
+  "1ea7a0946b9ea0a962640fc314bdef268e7c2791": {
+   "what": "A connection delayed work could fire and get queued while work queues were draining, causing a warning. The fix disables these connection delayed works under the device lock before draining starts.",
+   "risk": "The kernel could trigger a warning and fail to queue properly."
+  },
+  "0d8f6981f55e28d8fac703bbd0e29bd9496c8b5b": {
+   "what": "The callback function failed to consume the network packet buffer on failure, causing the caller to free it and leak a clone. The fix ensures the packet buffer is always freed or consumed appropriately on failure paths.",
+   "risk": "It could result in over-releasing memory and leaking packet clones."
+  },
+  "3b069de8a5d688c7e8381b99d6cdb7467fcae0de": {
+   "what": "The buffer space check only verified that space covered the packet overhead rather than a full MTU-sized SDU and its overhead. The fix updates the size check to ensure the available space covers the entire SDU.",
+   "risk": "Credits could be exhausted prematurely, potentially causing a deadlock under certain configurations."
+  },
+  "df33621e70363df4d6963ad5ff19a3ae740c7703": {
+   "what": "A reject-list lookup could be freed by a management action while it was being read, because it lacked proper lock protection. The fix computes the reject decision under the device lock and passes a safe boolean instead of keeping pointers alive across locks.",
+   "risk": "It could cause a use-after-free read error."
+  },
+  "56ed6b127a27c418dc2daa3fd076539d8fe69c4c": {
+   "what": "Controllers could reject non-resolvable address updates because legacy advertising or scanning was still enabled. The fix pauses advertising before updating the address and resumes it once completed.",
+   "risk": "Address updates could fail with a command disallowed error on certain controllers."
+  },
+  "f7f0d0a9eb6e4616c0b3a2a95498b5204c5543c9": {
+   "what": "If queueing an extended advertising parameter command failed, the instance was left added or modified without being cleaned up. The fix removes the instance on failure to prevent memory leaks.",
+   "risk": "Advertising instances could leak when command queueing fails."
+  },
+  "32d86e048d8efedb7aa6cbbd3c36c3c435401c92": {
+   "what": "A deferred connection response function accessed channel lists without holding the required connection lock. The fix adds the proper lock handling and ensures locks are taken in the correct order.",
+   "risk": "The kernel could suffer from list corruption or concurrency issues."
+  },
+  "385c0829e09e7a6380ae67998ac6ef6f4dfd5303": {
+   "what": "Several places in the code failed to hold the channel lock during operations like channel addition, deletion, and ready states. The fix explicitly adds the missing channel lock requirements.",
+   "risk": "It could lead to use-after-free errors or race conditions during channel state changes."
+  },
+  "7b60ee5f46f2ee329de661f7c68b6818d8136220": {
+   "what": "The shutdown function incremented the runtime power management counter but skipped the cleanup calls if sending a command failed. The fix ensures the driver always executes the power management cleanup block even when errors occur.",
+   "risk": "It could leak a power management reference and leave runtime power management enabled indefinitely."
+  },
+  "c93922dd316b7273a8667d29084632066fa8a2d3": {
+   "what": "The device reset function resumed the USB device to queue a reset but never released the reference, leaking power management usage counts across unbind and rebind cycles. The fix sets a flag to ensure the reference is properly dropped during disconnect.",
+   "risk": "Every reset permanently leaked a power management reference, preventing the interface from being suspended again."
+  },
+  "155e3003d1e614f85566b636973df7118e1b4851": {
+   "what": "The driver wrote into packet header space on cloned network buffers without checking if the buffer was shared with another owner. The fix replaces the open-coded check with skb_cow_head(), which ensures exclusive ownership and reallocates a private buffer when cloned.",
+   "risk": "The driver could incorrectly write into a buffer shared with another owner."
+  },
+  "c0a9dcd2be398eee505d4b254ec3a845aa8ab189": {
+   "what": "The code called hci_conn_get() without holding a reference, creating a data race against concurrent deletion. The fix removes these unnecessary get() and put() calls because the reference is already taken before starting the sync task.",
+   "risk": "It could lead to a data race against concurrent deletion."
+  },
+  "cfb192390bb8e8674b78d750e31fc49a5586596d": {
+   "what": "The OOB wakeup interrupt lifetime was tied to the child HCI device instead of the USB interface. The fix explicitly frees the interrupt on disconnect so it is guaranteed to be disabled before freeing the driver data.",
+   "risk": "The reference-counted HCI device could in theory remain after a probe failure."
+  },
+  "c5d415596cb6fbdf6334b06cc87a1a5a268d8725": {
+   "what": "The code read session->conn unlocked and unguarded, leading to races and potential use-after-free conditions. The fix uses a helper function to safely snapshot and clear session->conn under a write semaphore before unregistering.",
+   "risk": "It could cause a use-after-free or deadlock."
+  },
+  "ca40d481079c05c6891a14a798c79596fd2d5f0c": {
+   "what": "The code released the socket lock and then read the destination address back from the socket structure, racing with concurrent writes. The fix reads the destination address directly from the local function argument instead, avoiding the race.",
+   "risk": "It causes a data-race when accessing the destination address."
+  },
+  "989fa5171f005ecf63440057218d8aeb1795287d": {
+   "what": "The code failed to disable works upon unregistering the device since the hci_dev is about to be freed. The fix makes use of disable_work_* in hci_unregister_dev to prevent new submissions.",
+   "risk": "New submissions could be made to works of a device that is about to be freed."
+  },
+  "77bc0f253ff9fe1656f6e0fe9e9f5d3da91faf60": {
+   "what": "The code checked and dereferenced dlc->session->sock->sk while holding only the socket lock, creating a race against concurrent session teardown and freeing. The fix adds a helper to read the underlying connection fields under a lock while holding a reference to the DLC.",
+   "risk": "It could lead to a NULL pointer dereference due to a race with concurrent session teardown."
+  },
+  "f3183d7ad10120437bcc3f4a751cd256ba69793f": {
+   "what": "A reference taken on the socket when sending certain commands was never dropped because the response packet never carried the socket. The fix explicitly drops the reference from the request command before freeing it.",
+   "risk": "Every affected command leaks a socket reference and a bluetooth module reference, preventing the module from ever being unloaded until reboot."
+  },
+  "e486a891c412d9d82ee865987f4eead6196e1f96": {
+   "what": "The reset function resumed the device using usb_autopm_get_interface but never called the matching put function, and failed to clear a reset active flag if it failed. The fix adds tracking via a new flag to properly release the runtime PM reference and allow future resets.",
+   "risk": "Every hardware reset leaks a power management usage reference, preventing the device from runtime suspending and blocking future resets if an error occurs."
+  },
+  "b0c0b37940115383e7ea65d4d988f9b9e613ab92": {
+   "what": "The driver enabled autosuspend during setup but failed to disable it during removal when a negative autosuspend delay was used. The fix adds the missing pm_runtime_dont_use_autosuspend() call in the remove path.",
+   "risk": "The runtime PM usage reference remains unbalanced, leaking a reference count."
+  },
+  "0786469ee242952008628ed0e2d386098e2065ab": {
+   "what": "A previous fix broke the ability to release connected ISO sockets because it cleared the connection association too early. The fix retains the full association during disconnect states and uses a separate flag for dropping connections.",
+   "risk": "Releasing connected ISO sockets fails and they do not emit POLLHUP correctly."
+  },
+  "4847c5bca22227100ae69e96af86618b6fd2671f": {
+   "what": "Fields were being read concurrently without holding the necessary lock, causing data-races. The fix takes a snapshot of these fields under the lock at the start of the connect function.",
+   "risk": "Data-races could occur when socket fields are modified concurrently by other functions."
+  },
+  "91b5a598b5285da794b72619f31777b62dd336f8": {
+   "what": "A lock inversion deadlock occurred because an incoming BLE request took locks in the opposite order of other routines. The fix defers the HCI command execution so it no longer needs to take the device lock in the caller context.",
+   "risk": "A classic AB/BA deadlock can occur when connecting certain BLE devices."
+  },
+  "e42eec0f182ac0605e658145f6fe3b6a7c256c45": {
+   "what": "A device node reference count was leaked when an error path caused the function to return without calling the cleanup function. The fix uses an automatic cleanup attribute to ensure the reference count is always properly decremented.",
+   "risk": "Resource leaks can occur if the property read fails."
+  },
+  "770318402e35b44bd9271cdcad76529c793d7db8": {
+   "what": "Pairing was checking the peer's maximum key size against a constant minimum instead of the configurable debugfs minimum key size. The fix updates the check to use le_min_key_size.",
+   "risk": "Configuring a minimum LE encryption key size has no effect, and shorter keys continue to be accepted."
+  },
+  "3f785ac73b3abdc9c2f8353df4c5565fac7f1bc0": {
+   "what": "A TTY port reference was not held long enough during TTY registration, allowing a concurrent close to free the device while still in use. The fix holds an extra reference across registration and safely handles publication and cleanup.",
+   "risk": "A use-after-free vulnerability can occur if a device is closed and freed while still being registered."
+  },
+  "807f90650d22ab96dc8182f223fe99eaf75fb52f": {
+   "what": "The system configuration accepted a page timeout value but never actually sent it to the controller. The fix writes the page timeout value to the controller during initialization and whenever it is updated.",
+   "risk": "Configuring a custom page timeout has no effect, and device connections can fail prematurely due to controller timeouts."
+  },
+  "75d6b9d82c35d35dad9fdd783975be1edd32fe2f": {
+   "what": "The callback failed to recognize when a controller returned a 'Command Disallowed' status because it was mapped to a busy error code. The fix passes the error code correctly and treats that status as the filter already being in the requested state.",
+   "risk": "Filter states might not be recorded properly and real errors could be hidden."
+  },
+  "8d3e5e6fe6d0be5634b28788abf5685d571b13a4": {
+   "what": "Removing an unknown monitor caused the removal function to treat the result as a failure and halt further removals. The fix returns success when the monitor is not found because it is already gone.",
+   "risk": "Batch removal of advertisement monitors stops prematurely at the first missing monitor."
+  },
+  "ad7c1f067df2772d73a3a34218a8f5db57ceb41c": {
+   "what": "The completion handler read command data without checking the length of the sent command. The risk is not specified in the commit message.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "c9eb955c4fe2c2611a57625767c4cc57ab8c7558": {
+   "what": "The driver opened the serial port twice because it opened it before registering, and removed extra calls to let hci_serdev exclusively own the port lifetime. This also avoids probe failures when the serdev rejects a second open attempt.",
+   "risk": "The device probe could fail and opening the port could be rejected."
+  },
+  "b05fb50e255a3214683ee3f6a9433ea442c0ce04": {
+   "what": "The fix changes the log level of unsupported debug features from an error to a debug message on older controllers that reject the request. It keeps the error level only where the user explicitly requested the quality report feature.",
+   "risk": "Older controllers flood the kernel log with harmless error messages during probe."
+  },
+  "fd038b82c71baa8dfb80e1781e53c0dbbda84e70": {
+   "what": "The fix updates both the initiator and responder checks during public key exchange to compare only the 32-byte X coordinates rather than the full 64-byte key. This strictly enforces the specification rule that local and remote public keys must not share the same X coordinate.",
+   "risk": "An unauthenticated man-in-the-middle attacker could identify the pairing passkey and complete authenticated pairing using a crafted public key."
+  },
+  "1645edfa8c29e43239cca615cefcb19959d3aa36": {
+   "what": "The fix validates the MPS and MTU values in Enhanced Credit Based connection responses against minimum requirements, dropping the channel if they are too small. Previously, it stored these values without checking, allowing connections with parameters disallowed by the specification.",
+   "risk": "A channel could be established with invalid parameters and send SDUs larger than the announced MPS."
+  },
+  "c1d50a71cdee90a0c68b7a67221d8aae96d14a0c": {
+   "what": "The fix compares parameter products directly after bounds checking instead of calculating an unsigned maximum latency using division and subtraction. This properly enforces strict supervision timeout relationships without wrapping around on zero quotients.",
+   "risk": "Invalid LE connection parameters could be accepted due to integer underflow."
+  },
+  "e00aa1a33f81a5e25b510f569ab9cb9f97eb41b9": {
+   "what": "The fix updates the stored supported commands every time the response is received rather than only once during the initial setup flow. This ensures changes to supported commands at runtime, such as after firmware updates, are properly captured.",
+   "risk": "The kernel would use outdated command support information after a runtime firmware change."
+  },
+  "3efdadae3a252b14ca1f62b16e31a9aa7c5d30cf": {
+   "what": "The fix corrects the SCO and eSCO transport unit sizes by setting input and output transport unit sizes to be equal, and to 0 for HCI host transport. This aligns the driver implementation with the Bluetooth Core Specification.",
+   "risk": "The effect is not specified."
+  },
+  "3b70dd827b27bfadd89e7b1a2d422b04da38797c": {
+   "what": "The fix ensures that submitted URBs are properly killed when a subsequent vendor command fails, and propagates initialization errors instead of ignoring them. Previously, failure paths could leave an RX URB in flight while treating the ISO path as inactive.",
+   "risk": "An in-flight RX URB could be left active and skipped during system suspend."
+  },
+  "855c9a54608f1e94f4c52afe3790def30534155a": {
+   "what": "The fix derives the firmware ISO setting directly from the MTK_ISO_THRESHOLD macro rather than using a hardcoded byte pair. This unifies the ISO data transfer size definition into a single location and updates the setting for current controllers.",
+   "risk": "The effect is not specified."
+  },
+  "f92b7bca985205082c86140d0bd7c86c5be00efc": {
+   "what": "The fix adds explicit bounds checks to the firmware decoder to confirm that command headers and payloads fit within the remaining buffer before reading them. It also logs the offending fragment length and remaining size before returning an error.",
+   "risk": "A buffer over-read could occur when parsing firmware payloads."
+  },
+  "4335849380aa1081ee9a1c2b934cbdda0961fa57": {
+   "what": "A newly allocated Long Term Key (LTK) was published to a shared list before its fields were initialized, allowing readers to see a zero or partially initialized key. The fix initializes all fields of the new key before making it visible to readers.",
+   "risk": "Readers could see and use an incomplete or zeroed encryption key."
+  },
+  "ae9c8df1ffb84560ac01cbdc26cfb19027f4d25f": {
+   "what": "A newly allocated link key was inserted into a shared list before its fields were initialized, allowing readers to see a zero or partially initialized key. The fix completes all fields of the key before publishing it to the list.",
+   "risk": "Readers could access an uninitialized or partially initialized link key."
+  },
+  "5548fb51aa3cc24545029a286882d261a8e77d8a": {
+   "what": "When advertising addition completed without HCI communication, the instance remained marked as pending, causing subsequent failures to incorrectly remove it. The fix clears the pending state before completing the command.",
+   "risk": "A successfully added advertising instance could be incorrectly removed due to a lingering pending state."
+  },
+  "d1ac915fb4184faad1b62148be50f317de7c24b5": {
+   "what": "Device registration allocates an ID before setting the device name, but previously failed to release that ID if the naming step failed. The fix frees the allocated ID before returning the naming error.",
+   "risk": "Resource leaks could occur when device naming fails."
+  },
+  "f033482d76a9f18080c7a40c5f9c678bd7adc8f3": {
+   "what": "Certain headphones incorrectly sent a Security Request over a BR/EDR link, which the kernel mishandled as a Low Energy link and caused the device to disconnect immediately. The fix rejects Security Requests on non-LE links with an appropriate protocol response instead of treating it as an authentication failure.",
+   "risk": "Bluetooth devices could repeatedly disconnect immediately after connecting."
+  },
+  "78b6abd6c7a7591aacdae657f813214dae4fcd3b": {
+   "what": "Short WMT FUNC_CTRL firmware events were always incorrectly assumed to be failures instead of reading the success status from the header's flag byte. The fix decodes the actual status from the header flag.",
+   "risk": "Firmware acknowledgement events could be misinterpreted as failures."
+  },
+  "3d8a8e81ea8ad8813d4c82a12ba53ecb597b217d": {
+   "what": "The MT7920 Bluetooth firmware was missing its module metadata declaration, preventing user-space tools from discovering it. The fix adds the missing declaration so the firmware can be successfully requested and loaded.",
+   "risk": "Bluetooth would fail to initialize on MT7920 devices because the required firmware could not be found."
+  },
+  "2deb76c21b81e42b3282224f7dd2046fe73fd1e0": {
+   "what": "Firmware loading checked for an impossible return value from a wait function and misreported signal interruptions as timeouts. The fix properly checks for signal interruptions so they are reported accurately.",
+   "risk": "Interrupted firmware loads would be incorrectly reported as timeouts."
+  },
+  "0d77683237270702fa93489ca759c89b4e970554": {
+   "what": "A connection setup flag was cleared too broadly across channels with different Protocol/Service Multiplexers, breaking independent connection groups. The fix ensures the flag is only cleared for connections matching the same PID/PSM.",
+   "risk": "Only one enhanced credit-based connection group could work at a time."
+  },
+  "5b9b68abb5fa548478e20ee38a0ef5c18e9cf4b7": {
+   "what": "Functions performing conditional locking lacked context analysis annotations, resulting in static analysis warnings. The fix adds these annotations to suppress the warnings.",
+   "risk": "No runtime functional impact; compiler or static analysis warnings would persist."
+  },
+  "ad0e7ac7da9a9a0095570bd6add3e27f259de104": {
+   "what": "The fix corrects how diagnostics event lengths are checked by using (@len + 1) instead of @len for memory comparisons. This ensures the correct portion of the event payload is examined.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "33c6a8d01889a84cc773c0c20c8323bce84af27d": {
+   "what": "The fix ensures that devcoredump fields are only populated when the device is a WCN6855 model where devcoredump is actually enabled. Previously, devices like ATH3012 or QCA_ROME would incorrectly populate these fields even though devcoredump is unsupported for them.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "d0b15d812688d3f0f3fe1c4426e12814d0c294dc": {
+   "what": "The fix changes the bluetooth driver to swap the byte order of the Bluetooth address (BD_ADDR) before sending it in a specific vendor command. Without this, the address was sent in the wrong byte order and caused an incorrect address to be configured.",
+   "risk": "The wrong BD_ADDR would be set on the device."
+  },
+  "cf81f0a3db2a5c34ee6e4ea379c631fab6d13e01": {
+   "what": "The fix changes the expected event type when setting a device address from a vendor-specific event to a command complete event. This aligns the code with how the hardware actually responds.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "96d006ae6445679436b945593950fd465eba7e76": {
+   "what": "The fix adds a state check in the scan enable completion handler and updates the discovery state if it is currently stuck in the finding phase. This prevents simultaneous discovery processes from becoming permanently stuck.",
+   "risk": "Interleaved discovery with the SIMULTANEOUS quirk could get stuck in the DISCOVERY_FINDING state."
+  },
+  "8f59d17b18a78fdfdbb67d693b3d3eb03db184e0": {
+   "what": "The fix uses skb_pull_data() to safely check the length of a packet and pull a credit byte at the same time. Previously, a direct memory dereference could be performed on a malformed, short frame that lacked enough bytes.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "f958c7805b18e9d69f6b322b231ecee46ec6f331": {
+   "what": "The fix adds proper socket locking (lock_sock) around shared ISO socket configuration fields during connection and event handling paths. This prevents data races when socket options are modified concurrently with connection setup or events.",
+   "risk": "Data races could occur between socket configuration changes and connection or HCI event paths."
+  },
+  "4f42363c814f28fe3f59847c35acf1ed033bedd4": {
+   "what": "The fix corrects the channel reconfiguration check by permitting requests where the MPS remains unchanged and properly evaluating whether multiple channels are targeted using the total channel count rather than just the loop index. Previously, it would incorrectly reject valid requests where MPS stayed the same or allow decreases on the first channel when multiple channels were reconfigured.",
+   "risk": "Valid reconfiguration requests keeping the same MPS could be incorrectly rejected, or MPS decreases could be improperly allowed for the first channel in a multi-channel request."
+  },
+  "15f32cabf426143ec1d2c8faf2bbca40c0fbd61b": {
+   "what": "The fix wraps calls to channel closing logic with the necessary channel lock. This prevents other command handling code from running concurrently on the same channel.",
+   "risk": "Functions like l2cap_le_sig_cmd() could run concurrently and cause concurrency issues."
+  },
+  "857eb0fabc389be5159e0e17d84bc122614b5b98": {
+   "what": "The fix updates connection cleanup logic to properly account for connections that are still in the opening state before attempting to remove a Broadcast Isochronous Group (BIG).",
+   "risk": "Attempting to remove the BIG could fail with an 'Unknown Advertising Identifier' error."
+  },
+  "e8c00f5433d020a2230226abe7e43f43dc686920": {
+   "what": "The fix adds a definition for hci_rp_remote_name_req_cancel, noting that its return parameters include both a status and a bdaddr instead of just a status. This also resolves a warning about unexpected command complete packet lengths.",
+   "risk": "The commit message does not state what the risk is without this fix."
+  },
+  "1f04b0e5e3b90b30f3ae7bee7e3d42a55fa91d5f": {
+   "what": "The fix sets HCI_READ_VOICE_SETTING and HCI_READ_PAGE_SCAN_TYPE as broken for fake Bluetooth controllers. This prevents initialization failures caused by these controllers returning smaller reports than expected by strict command length assertions.",
+   "risk": "Fake controllers reusing the specified VID/PID can no longer be initialized."
+  },
+  "592031ccf61e07ffbaae4c3d477f1ec9773b6909": {
+   "what": "The fix prevents advertising sets that use periodic advertising from becoming connectable based on the global connectable setting. This avoids controllers rejecting the configuration and failing to start the broadcast source.",
+   "risk": "The broadcast source fails to start with error codes like -16."
+  },
+  "59d19fc7ecedc1156af8f27e428c16076b20977b": {
+   "what": "The fix makes h4_recv_skb ignore the RFU bits of the ISO data load length, as some controllers set these bits in early packets. This prevents packets from being incorrectly rejected and avoids losing the rest of the receive buffer.",
+   "risk": "Packets are rejected, receive buffers are lost, the second BIS never gets ready, and its channel stays silent with symptoms like missing sound."
+  },
+  "1f150a0bb8a1a2302f6895ac410f0aaaaa63b756": {
+   "what": "The fix ensures that when adding a connection fails, the reserved handle is properly freed back to the IDA. Previously, it would stay reserved until the device was released.",
+   "risk": "The commit message does not state what the risk is without this fix."
+  },
+  "d97b618b6675516d63d55b8f31ee6cb3b164bd6b": {
+   "what": "The fix adds the WCN3950 module to the switch-case to disable SoC debug packets. This disables SoC debug logging for WCN3950.",
+   "risk": "The commit message does not state what the risk is without this fix."
+  },
+  "a9f9eeb5344fc7dc625e5700ccf09891bc2603b5": {
+   "what": "The fix adds an identifier check against pending requests in l2cap_connect_create_rsp() to ensure connection responses match their requests. Mismatched responses carrying invalid identifiers are now ignored.",
+   "risk": "The commit message does not state what the risk is without this fix."
+  },
+  "7eac80614300563470cffabf4df2b63616787ee7": {
+   "what": "The fix maps the -ERFKILL error code to MGMT_STATUS_RFKILLED in mgmt_errno_status(). This ensures userspace receives the correct status when trying to power on a blocked controller instead of a generic failure.",
+   "risk": "Userspace and tools like bluetoothd receive a generic failure instead of recognizing that the adapter is blocked by rfkill."
+  },
+  "d015faf684129a276f2137ad2e11c6c985294648": {
+   "what": "The fix bounds the ISO payload length by the controller's MTU rather than relying solely on buffer tailroom. This prevents oversized lengths from passing and stops the parser from swallowing real ISO packets.",
+   "risk": "The parser pulls bytes out of following transfers to fill oversized lengths, swallowing real ISO packets."
+  },
+  "8524c3588fbb9d5c1b876e6f908c42926845650d": {
+   "what": "The fix checks for zero-filled remainder padding in ISO interrupt IN endpoints and drops those zero-length packets before parsing. This prevents endpoint padding from being processed as malformed ISO frames.",
+   "risk": "HCI logs get filled with malformed ISO packets, and reassembled SDUs are dropped whenever handle 0 belongs to a live CIS/BIS."
+  },
+  "91638f53ff2b8234195ff27ec913e068269a28e9": {
+   "what": "The fix handles an 'Unsupported Remote Feature' error returned in a command status event the same way it is handled in complete events, allowing the connection to properly transition into a connected state instead of failing. It prevents connections from incorrectly being dropped right away when an Intel controller returns this error.",
+   "risk": "Incoming connections could fail and be dropped incorrectly with an 'Unsupported Remote Feature' error even when they should succeed."
+  },
+  "f51ee3bb5fbe9c2019c31befe330bddd3aee39c2": {
+   "what": "The fix adds missing newline characters to the format strings of bt_dev_err_ratelimited() and bt_dev_warn_ratelimited() and removes duplicate newlines from specific callers. This ensures ratelimited log messages use prb_final_commit() instead of prb_commit(), making them immediately visible instead of delayed.",
+   "risk": "Log messages could remain invisible and delayed until an unrelated subsequent message is printed, resulting in incorrect timestamps in system logs."
+  },
+  "8a8d51eeedebfa5aaaae7720f2fb2aa1a67b8587": {
+   "what": "The fix updates mesh advertisement timeout and duration calculations to correctly use milliseconds-to-jiffies conversion and fixes incorrect scaling in the extension advertising sync function. This aligns the timeout units with what is expected by mesh send and add functions.",
+   "risk": "Mesh advertisement timeout and duration could be calculated incorrectly, causing Bluetooth mesh send cancel tests to fail."
+  },
+  "fa96916cfd05ceb1c26af0b2ea73daf5481cad2d": {
+   "what": "The fix delivers the event before waking up the RX worker when force_poll_sync is enabled. This ensures that event-first ordering and the event callback's return value are properly preserved.",
+   "risk": "Queued ACL data could reach the HCI before the event, violating the required event-first ordering."
+  },
+  "21b50c24843b51f88ac4316dd470d2803da0c42f": {
+   "what": "The fix stores the timeout error from a subsystem reset poll in a separate variable so it is not overwritten by a subsequent chip ID read call. This ensures the actual timeout error is properly returned to the caller.",
+   "risk": "A subsystem reset timeout error could be silently dropped and ignored."
+  },
+  "59c3ee19ca88210bfc0e22ce59218091cb1a3c48": {
+   "what": "The fix ensures that btmtk_usb_subsys_reset() returns -ENODEV when a subsystem reset read yields a chip ID of zero instead of returning zero for success. This correctly reports a failed reset rather than falsely indicating success.",
+   "risk": "Callers could falsely receive a success status when a subsystem reset actually failed."
+  },
+  "c1cec2bbbeb5922d42d28c6af1707c4f3f8647e3": {
+   "what": "The fix exports and uses hci_to_mgmt_reason() in disconnect and connection failure paths to properly translate raw HCI errors into MGMT disconnection reasons. This prevents userspace from receiving out-of-range or unknown disconnection values.",
+   "risk": "Userspace applications could receive unknown or out-of-range disconnection reasons, causing warnings or errors in daemons like bluetoothd."
+  },
+  "cdf88b35e06f1b385f7f6228060ae541d44fbb72": {
+   "what": "The fix clears and zeroes out protocol counters inside hci_dev_close_sync() before resetting or closing the device.",
+   "risk": "Device and protocol counters would not be reset when closing the device."
+  },
+  "0ffac654e95c1bdfe2d4edf28fb18d6ba1f103e6": {
+   "what": "The fix removes the HCI_UART_REGISTERED check inside h4_recv() because initialization pointers are already guaranteed to be valid once HCI_UART_PROTO_INIT is set. This avoids ignoring early HCI events that arrive before final registration completes.",
+   "risk": "Incoming HCI events during initialization could be ignored, causing commands to fail with transmission timeouts."
+  },
+  "c28d2bff70444a85b3b86aaf241ece9408c7858c": {
+   "what": "The fix changes the L2CAP enhanced credit-based connection response error code to L2CAP_CR_LE_INVALID_PARAMS when the MTU is too short, and ensures all rejected CIDs are included in the response. This brings the behavior into compliance with the specification and test expectations.",
+   "risk": "Peer devices could receive incorrect error codes and an incomplete list of rejected channel IDs during L2CAP connection requests with short MTUs."
+  },
+  "348240e5fa901d3d4ba8dffa0e2ba9fc7aba93ab": {
+   "what": "The supported settings list was missing ISO broadcaster and receiver flags, even though they were present in the current settings. The fix adds these flags to the supported settings to maintain consistency.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "f0c200a4a537f8f374584a974518b0ce69eda76c": {
+   "what": "Socket destination types were being directly assigned to connection types, which fails because their domains differ. The fix prevents this direct assignment to ensure the correct address type is used.",
+   "risk": "The wrong address type could be used during a BIS connection."
+  },
+  "9d4b01a0bf8d2163ae129c9c537cb0753ad5a2aa": {
+   "what": "The total number of ISO connections incorrectly lumped BIS links together with other types like CIS. The fix separates them by link type and introduces a new helper function for when the total number of ISO connections is needed.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "3dcf7175f2c04bd3a7d50db3fa42a0bd933b6e23": {
+   "what": "A capability check was incorrectly marking privacy features as active in current settings without verifying that LE was enabled. The fix ensures that the controller's support status is not blindly trusted as the current active setting.",
+   "risk": "Features could be incorrectly marked as active in current settings when they shouldn't be."
+  },
+  "709788b154caf042874d765628ffa860f0bb0d1e": {
+   "what": "Checks for CIS and BIS capabilities only verified if the controller supported the feature rather than checking if LE was enabled. The fix introduces new 'enabled' macros to properly determine if these features are currently active.",
+   "risk": "Features could be treated as current settings based solely on controller support rather than actual enablement."
+  },
+  "cdee6a4416b2a57c89082929cc60e2275bb32a3a": {
+   "what": "Macro parameters were used without proper wrapping braces. The fix adds the missing braces around macro parameters.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "dfef8d87a031ac1a46dde3de804e0fcf3c3a6afd": {
+   "what": "Certain macros used incorrect parameter names that could conflict with local variables on the stack. The fix renames the macro parameters to use 'dev' instead of 'hdev'.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "c82b6357a5465a3222780ac5d3edcdfb02208cc3": {
+   "what": "Connection encryption size checks could fail or race if a background read operation was still pending. The fix stores previously read key encryption sizes directly in key structures and guards against security downgrades.",
+   "risk": "The system could race against pending encryption key size read operations and fail to properly check connection security."
+  },
+  "bf81cf29b77c09b8c0a5ef3d574945e57dfde787": {
+   "what": "The driver did not properly handle bootloader error codes received during firmware downloads when sending specific commands. The fix handles these errors, corrects the firmware offset, and resends the command if a CRC error occurs.",
+   "risk": "The commit message does not specify what could happen without this fix."
+  },
+  "3e643e4efa1e87432204b62f9cfdea3b2508c830": {
+   "what": "A helper function's non-zero return value was mistakenly treated as an error code instead of the count of uncopied bytes. The fix removes this helper and adopts safer, standard copying mechanisms to properly validate user input.",
+   "risk": "Malformed user input to setsockopt() could be improperly handled due to misinterpreted return values."
+  },
+  "07a9342b94a91b306ed1cf6aa8254aea210764c9": {
+   "what": "The fix adjusts the command ordering between LE BIG Create Sync and LE BIG Terminate Sync to ensure a previous sync is fully terminated before a handle is reused or a new handle is chosen. This prevents handle reuse conflicts that caused the create sync command to fail with a Command Disallowed error.",
+   "risk": "The LE BIG Create Sync command could fail with Command Disallowed if a handle is reused before the previous BIG sync is terminated."
+  },
+  "510e8380b0382ee3b070748656b00f83c9a5bf80": {
+   "what": "The fix prevents vendor-specific events like boot up and secure send results from being passed to the Bluetooth stack during firmware download. These events are now processed entirely at the driver level.",
+   "risk": "Unnecessary log messages like 'Malformed MSFT vendor event' would be printed to the kernel log."
+  },
+  "5a820b13db3988122080f8de2920721f770c37a0": {
+   "what": "The update updates the periodic advertising sync connection Quality of Service (QoS) with the encryption value provided in the BIGInfo advertising report. This ensures that userspace applications accessing the QoS structure via getsockopt receive accurate encryption information.",
+   "risk": "Userspace applications accessing the QoS structure via getsockopt might receive inaccurate encryption information."
+  },
+  "e77f43d531af41e9ce299eab10dcae8fa5dbc293": {
+   "what": "The fix maps management instances to controller handles when hdev->le_num_of_adv_sets is set to 1. Without this, instance 1 incorrectly attempted to use handle 0x01 instead of handle 0x00.",
+   "risk": "Users would not be able to advertise because instance 1 would attempt to use handle 0x01 instead of the sole available handle 0x00."
+  },
+  "4a8f9b7fb4f503f48e2ccfc67caa8b07d303f8a8": {
+   "what": "The fix ensures the Microsoft HCI extension (MSFT) LE advertisement filter is only enabled when at least one monitor is actually registered, rather than turning it on unconditionally on every power-on. It also updates the filter state dynamically when monitors are added, removed, re-registered, or when powering off.",
+   "risk": "Certain controllers (such as the MediaTek MT7922) would drop every LE advertisement, causing discovery and passive scanning to find nothing."
+  },
+  "a7d2c94ba2995b5fb766d5ec7086f5e6a2774745": {
+   "what": "The fix correctly maps management instance numbers to controller handles for periodic advertising parameters, enable, disable, and related procedures on controllers with a single set. It snapshots the handle under the device lock and keeps the software instance number in requests where expected.",
+   "risk": "Controllers would return errors like 'Unknown Advertising Identifier' because instance numbers were incorrectly passed where controller handles were expected."
+  },
+  "60b10121db602a43ada3dbc39792bbf93d25991b": {
+   "what": "The fix transitions discovery back to the DISCOVERY_FINDING state if stopping it fails while its inquiry or active LE scan is still running, allowing it to be stopped again. It also adjusts when the LE scan timeout is cancelled and ensures the discovery state is properly cleaned up.",
+   "risk": "Discovery could get stuck in the DISCOVERY_STOPPING state after a failed stop, causing every subsequent Start Discovery to fail with Busy and stopping auto-connections."
+  },
+  "0ad48c88a2ed3b58164fa771977868503b0abac3": {
+   "what": "The fix ensures that Global Advertising (instance 0) and other advertising instances do not improperly share the same advertising set. It restricts overrides to instances sharing the global set and tracks HCI_LE_ADV_0 to correctly determine the state of Global Advertising.",
+   "risk": "Adding or removing advertising instances could silently fail to enable them, prematurely stop Global Advertising, or inadvertently disable active instances."
+  },
+  "296e7f3c5071cc02dc22e1566e759179fa1792ae": {
+   "what": "The fix moves the socket state to BT_LISTEN before requesting a BIG sync, rather than after, and drains the accept queue if the request fails. This ensures the listening socket is visible by the time the BIG sync command is queued and completes.",
+   "risk": "If the BIG sync completed too quickly, no parent socket was found, causing incoming connections to be dropped and userspace to wait indefinitely."
+  },
+  "129d1ef3c5e60d51678e6359beaba85771a49e46": {
+   "what": "The fix introduces dedicated connection fields (conn->le_tx_def_phys and conn->le_def_phys) to track the PHYs supported by a connection, separating them from the fields tracking the current PHY in use. Previously, transmit and receive PHY fields were incorrectly treated as bitfields of supported PHYs even though they correspond to active PHYs updated by the controller.",
+   "risk": "The kernel would incorrectly interpret active PHY usage states as supported PHY capability bitfields."
+  },
+  "5d7eba62e5eb68347de59b31b347b24f304cf21c": {
+   "what": "This fix improves unacked packet handling by detecting when no connections remain and restoring all buffers for that pool. It prevents issues related to not restoring buffer counts on disconnect.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "c59d88101cd9ed609678880e93b8e7684c7ba68e": {
+   "what": "This update corrects the bootloader error codes for NXP chipsets and adds proper error handling for CRC errors in the V3 bootloader signature. Common handling for all error codes avoids backward compatibility issues.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "dc26097bdb864a0d5955b9a25e43376ffc1af99b": {
+   "what": "It uses a reference counter (kref) to track the lifetime of iso_conn more safely and removes a useless timer call during disconnect. This aligns lifetime tracking with other structures like l2cap_chan.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "aae6b81260fd9a7224f7eb4fc440d625852245bb": {
+   "what": "This changes the LE State quirk from opt-in to opt-out, meaning controllers are assumed to report valid states by default. It exposes broken controllers by causing HCI commands to fail if LE states are invalid.",
+   "risk": "The commit message does not state what could happen without this fix."
+  },
+  "2e7ed5f5e69b6fe93dd3c6b651d041e0a7a456d1": {
+   "what": "It stores advertised PHYs in hci_conn using extended advertising reports and uses them to narrow down scanned PHYs during connection creation. This reduces the time needed to find and connect to peers.",
+   "risk": "The commit message does not state what could happen without this fix."
+  }
+ }
+}
