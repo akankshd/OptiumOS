@@ -1,0 +1,318 @@
+{
+ "default_weights": {
+  "cc_stable": 3,
+  "cve": 4,
+  "serious_bug": 2,
+  "crash_report": 2,
+  "small_diff": 1,
+  "clean": 1
+ },
+ "tuned_weights": {
+  "cc_stable": 3,
+  "cve": 3,
+  "serious_bug": 1,
+  "crash_report": 2,
+  "small_diff": 1,
+  "clean": 2
+ },
+ "tuning_dates": {
+  "default": {
+   "dates": [
+    "2024-06-01",
+    "2024-07-01",
+    "2024-08-01",
+    "2024-09-01",
+    "2024-10-01",
+    "2024-11-01",
+    "2024-12-01",
+    "2025-01-01",
+    "2025-02-01",
+    "2025-03-01",
+    "2025-04-01",
+    "2025-05-01"
+   ],
+   "listed": 116,
+   "backported": 77,
+   "unique_backported": 55,
+   "routes": {
+    "individual_pick": 3,
+    "stable_merge": 74
+   },
+   "scores": {
+    "optiumos": {
+     "precision_at_10": 0.701,
+     "precision_at_25": 0.6638,
+     "precision_at_50": 0.6638,
+     "recall_at_50": 1.0
+    },
+    "cc_stable_first": {
+     "precision_at_10": 0.6701,
+     "precision_at_25": 0.6638,
+     "precision_at_50": 0.6638,
+     "recall_at_50": 1.0
+    },
+    "newest_first": {
+     "precision_at_10": 0.6392,
+     "precision_at_25": 0.6638,
+     "precision_at_50": 0.6638,
+     "recall_at_50": 1.0
+    },
+    "random": {
+     "precision_at_10": 0.6558,
+     "precision_at_25": 0.6638,
+     "precision_at_50": 0.6638,
+     "recall_at_50": 1.0
+    }
+   },
+   "finder_recall": {
+    "all_ages_any_commit": {
+     "listed": 77,
+     "total": 253,
+     "recall": 0.3043
+    },
+    "all_ages_with_fixes_tag": {
+     "listed": 77,
+     "total": 112,
+     "recall": 0.6875
+    },
+    "last_90_days_any_commit": {
+     "listed": 77,
+     "total": 153,
+     "recall": 0.5033
+    },
+    "last_90_days_with_fixes_tag": {
+     "listed": 77,
+     "total": 87,
+     "recall": 0.8851
+    }
+   },
+   "clean_prediction": {
+    "checked": 75,
+    "matched": 68,
+    "rate": 0.9067
+   }
+  },
+  "tuned": {
+   "dates": [
+    "2024-06-01",
+    "2024-07-01",
+    "2024-08-01",
+    "2024-09-01",
+    "2024-10-01",
+    "2024-11-01",
+    "2024-12-01",
+    "2025-01-01",
+    "2025-02-01",
+    "2025-03-01",
+    "2025-04-01",
+    "2025-05-01"
+   ],
+   "listed": 116,
+   "backported": 77,
+   "unique_backported": 55,
+   "routes": {
+    "individual_pick": 3,
+    "stable_merge": 74
+   },
+   "scores": {
+    "optiumos": {
+     "precision_at_10": 0.701,
+     "precision_at_25": 0.6638,
+     "precision_at_50": 0.6638,
+     "recall_at_50": 1.0
+    },
+    "cc_stable_first": {
+     "precision_at_10": 0.6701,
+     "precision_at_25": 0.6638,
+     "precision_at_50": 0.6638,
+     "recall_at_50": 1.0
+    },
+    "newest_first": {
+     "precision_at_10": 0.6392,
+     "precision_at_25": 0.6638,
+     "precision_at_50": 0.6638,
+     "recall_at_50": 1.0
+    },
+    "random": {
+     "precision_at_10": 0.6558,
+     "precision_at_25": 0.6638,
+     "precision_at_50": 0.6638,
+     "recall_at_50": 1.0
+    }
+   },
+   "finder_recall": {
+    "all_ages_any_commit": {
+     "listed": 77,
+     "total": 253,
+     "recall": 0.3043
+    },
+    "all_ages_with_fixes_tag": {
+     "listed": 77,
+     "total": 112,
+     "recall": 0.6875
+    },
+    "last_90_days_any_commit": {
+     "listed": 77,
+     "total": 153,
+     "recall": 0.5033
+    },
+    "last_90_days_with_fixes_tag": {
+     "listed": 77,
+     "total": 87,
+     "recall": 0.8851
+    }
+   },
+   "clean_prediction": {
+    "checked": 75,
+    "matched": 68,
+    "rate": 0.9067
+   }
+  }
+ },
+ "later_dates": {
+  "default": {
+   "dates": [
+    "2025-11-01",
+    "2025-12-01",
+    "2026-01-01",
+    "2026-02-01",
+    "2026-03-01",
+    "2026-04-01",
+    "2026-05-01",
+    "2026-06-01"
+   ],
+   "listed": 243,
+   "backported": 201,
+   "unique_backported": 97,
+   "routes": {
+    "individual_pick": 0,
+    "stable_merge": 201
+   },
+   "scores": {
+    "optiumos": {
+     "precision_at_10": 0.8625,
+     "precision_at_25": 0.8448,
+     "precision_at_50": 0.8348,
+     "recall_at_50": 0.9303
+    },
+    "cc_stable_first": {
+     "precision_at_10": 0.7875,
+     "precision_at_25": 0.8276,
+     "precision_at_50": 0.817,
+     "recall_at_50": 0.9104
+    },
+    "newest_first": {
+     "precision_at_10": 0.775,
+     "precision_at_25": 0.8046,
+     "precision_at_50": 0.817,
+     "recall_at_50": 0.9104
+    },
+    "random": {
+     "precision_at_10": 0.8006,
+     "precision_at_25": 0.8104,
+     "precision_at_50": 0.8236,
+     "recall_at_50": 0.9178
+    }
+   },
+   "finder_recall": {
+    "all_ages_any_commit": {
+     "listed": 201,
+     "total": 452,
+     "recall": 0.4447
+    },
+    "all_ages_with_fixes_tag": {
+     "listed": 201,
+     "total": 323,
+     "recall": 0.6223
+    },
+    "last_90_days_any_commit": {
+     "listed": 201,
+     "total": 260,
+     "recall": 0.7731
+    },
+    "last_90_days_with_fixes_tag": {
+     "listed": 201,
+     "total": 219,
+     "recall": 0.9178
+    }
+   },
+   "clean_prediction": {
+    "checked": 188,
+    "matched": 182,
+    "rate": 0.9681
+   }
+  },
+  "tuned": {
+   "dates": [
+    "2025-11-01",
+    "2025-12-01",
+    "2026-01-01",
+    "2026-02-01",
+    "2026-03-01",
+    "2026-04-01",
+    "2026-05-01",
+    "2026-06-01"
+   ],
+   "listed": 243,
+   "backported": 201,
+   "unique_backported": 97,
+   "routes": {
+    "individual_pick": 0,
+    "stable_merge": 201
+   },
+   "scores": {
+    "optiumos": {
+     "precision_at_10": 0.875,
+     "precision_at_25": 0.8506,
+     "precision_at_50": 0.8393,
+     "recall_at_50": 0.9353
+    },
+    "cc_stable_first": {
+     "precision_at_10": 0.7875,
+     "precision_at_25": 0.8276,
+     "precision_at_50": 0.817,
+     "recall_at_50": 0.9104
+    },
+    "newest_first": {
+     "precision_at_10": 0.775,
+     "precision_at_25": 0.8046,
+     "precision_at_50": 0.817,
+     "recall_at_50": 0.9104
+    },
+    "random": {
+     "precision_at_10": 0.8006,
+     "precision_at_25": 0.8104,
+     "precision_at_50": 0.8236,
+     "recall_at_50": 0.9178
+    }
+   },
+   "finder_recall": {
+    "all_ages_any_commit": {
+     "listed": 201,
+     "total": 452,
+     "recall": 0.4447
+    },
+    "all_ages_with_fixes_tag": {
+     "listed": 201,
+     "total": 323,
+     "recall": 0.6223
+    },
+    "last_90_days_any_commit": {
+     "listed": 201,
+     "total": 260,
+     "recall": 0.7731
+    },
+    "last_90_days_with_fixes_tag": {
+     "listed": 201,
+     "total": 219,
+     "recall": 0.9178
+    }
+   },
+   "clean_prediction": {
+    "checked": 188,
+    "matched": 182,
+    "rate": 0.9681
+   }
+  }
+ }
+}
