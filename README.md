@@ -115,6 +115,9 @@ optiumos conflicts --from 2024-06-01 --to 2026-06-20
 optiumos explain
 ```
 
+Gemini's free tier limits requests per day. Answers are cached, so running `explain` again only
+repeats the ones that failed.
+
 `optiumos summarize` writes a short plain-English summary of every missing fix.
 
 The report also has an assistant that answers questions about the report or any mainline commit. It
