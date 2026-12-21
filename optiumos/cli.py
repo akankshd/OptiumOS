@@ -6,7 +6,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from optiumos import analyze, doctor, explain_run, explainer, export, fetch, ranker, replay
+from optiumos import analyze, demo, doctor, explain_run, explainer, export, fetch, ranker, replay
 from optiumos import config as config_file
 from optiumos.config import Config
 from optiumos.gitrepo import GitError, run_git
@@ -215,6 +215,11 @@ def run_export_patches(config: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_demo(config: Config, args: argparse.Namespace) -> int:
+    demo.run(config.weights)
+    return 0
+
+
 def date_argument(text: str) -> datetime:
     return datetime.fromisoformat(text).replace(tzinfo=UTC)
 
@@ -234,6 +239,7 @@ def main(argv: list[str] | None = None) -> int:
         command.set_defaults(handler=handler)
         return command
 
+    add("demo", run_demo, "try the tool on a tiny made-up kernel")
     add("doctor", run_doctor, "check tool versions and branches")
     add("fetch", run_fetch, "download the kernel data")
     find = add("find", run_find, "find, test and rank missing fixes")
