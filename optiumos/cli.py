@@ -6,7 +6,18 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from optiumos import analyze, demo, doctor, explain_run, explainer, export, fetch, ranker, replay, summarize
+from optiumos import (
+    analyze,
+    demo,
+    doctor,
+    explain_run,
+    explainer,
+    export,
+    fetch,
+    ranker,
+    replay,
+    summarize,
+)
 from optiumos import config as config_file
 from optiumos.config import Config
 from optiumos.gitrepo import GitError, run_git
