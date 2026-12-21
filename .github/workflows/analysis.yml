@@ -1,0 +1,40 @@
+name: Analysis
+
+# Runs the full analysis on real kernel history and commits the result files.
+# Start it by hand, or by pushing to the "analysis" branch.
+on:
+  push:
+    branches: [analysis]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: analysis
+
+env:
+  FIRST_DATE: "2024-06-01"
+  LAST_DATE: "2026-06-20"
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e .
+      - run: optiumos fetch
+      - run: optiumos find
+      - run: optiumos export-patches
+      - run: optiumos replay --from "$FIRST_DATE" --to "$LAST_DATE"
+      - run: optiumos tune
+      - if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results
+          git diff --cached --quiet || (git commit -m "Update analysis results" && git push)
