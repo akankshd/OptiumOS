@@ -1,7 +1,7 @@
 """Loads the TOML config file."""
 
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -26,6 +26,10 @@ class Config:
     source: Remote
     stable: Remote
     vulns: Remote
+    weights: dict[str, float]
+    lookback_days: int = 90
+    answer_days: int = 180
+    llm: dict = field(default_factory=dict)
 
     @property
     def repo_path(self) -> Path:
@@ -47,5 +51,8 @@ def load(path: Path) -> Config:
         data_dir=Path(raw["data"]["dir"]),
         min_free_gb=raw["data"]["min_free_gb"],
         subsystem=raw["subsystem"],
+        weights=raw["weights"],
+        llm=raw["llm"],
+        **raw["replay"],
         **remotes,
     )

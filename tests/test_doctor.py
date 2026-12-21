@@ -41,6 +41,6 @@ def test_data_check_before_and_after_fetch(config):
 
 
 def test_doctor_exit_code(config):
-    assert cli.run_doctor(config) == 0
+    assert cli.run_doctor(config, None) == 0
     broken = replace(config, target=replace(config.target, branch="chromeos-9.9"))
-    assert cli.run_doctor(broken) == 1
+    assert cli.run_doctor(broken, None) == 1

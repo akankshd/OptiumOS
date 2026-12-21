@@ -1,11 +1,13 @@
 name: Pages
 
-# Publishes web/ as a static site. Needs Settings > Pages > Source set to "GitHub Actions".
-# M4 replaces the placeholder page with the built React report.
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "results/**", ".github/workflows/pages.yml"]
+  # Commits made by the build check do not trigger push workflows.
+  workflow_run:
+    workflows: [Build check]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -24,8 +26,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+        working-directory: web
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: web/dist
       - id: deployment
         uses: actions/deploy-pages@v4
