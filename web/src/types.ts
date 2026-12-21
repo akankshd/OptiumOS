@@ -115,6 +115,12 @@ export interface Explanations {
   explanations: Explanation[];
 }
 
+export interface Summaries {
+  label: string;
+  model: string;
+  summaries: Record<string, { what: string; risk: string }>;
+}
+
 export interface Build {
   target_sha: string;
   results: { sha: string; subject: string; status: string; detail: string }[];

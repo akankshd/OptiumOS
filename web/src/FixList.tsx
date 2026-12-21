@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Ask } from "./Ask";
 import { day } from "./data";
 import { Rails, STATUS_LABEL } from "./Rails";
 import type { Build, Current, Fix } from "./types";
@@ -72,6 +73,9 @@ export function FixList({ current, build }: { current: Current; build: Build | n
       )}
       {current.fixes.length > 0 && <Rails fixes={current.fixes} target={target.branch} />}
 
+      <Ask />
+
+      <h2>All missing fixes</h2>
       <form className="filters" onSubmit={(event) => event.preventDefault()}>
         <label className="search">
           Search

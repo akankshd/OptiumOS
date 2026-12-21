@@ -1,9 +1,10 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { type Loaded, useResults } from "./data";
+import { Ask } from "./Ask";
+import { commitUrl, type Loaded, useResults } from "./data";
 import { FixDetail } from "./FixDetail";
 import { FixList } from "./FixList";
 import { ReplayPage } from "./ReplayPage";
-import type { Build, Current, Explanations, Replay, Tuning } from "./types";
+import type { Build, Current, Explanations, Replay, Summaries, Tuning } from "./types";
 
 function useHash() {
   const [hash, setHash] = useState(window.location.hash);
@@ -47,6 +48,7 @@ export function App() {
   const tuning = useResults<Tuning>("tuning.json");
   const explanations = useResults<Explanations>("explanations.json");
   const build = useResults<Build>("build.json");
+  const summaries = useResults<Summaries>("summaries.json");
 
   const onReplay = hash === "#/replay";
   const sha = hash.startsWith("#/fix/") ? hash.slice("#/fix/".length) : null;
@@ -84,7 +86,19 @@ export function App() {
                     current={data}
                     explanations={explanations}
                     build={build.state === "ready" ? build.data : null}
+                    summaries={summaries.state === "ready" ? summaries.data : null}
                   />
+                );
+              if (sha && /^[0-9a-f]{12,40}$/.test(sha))
+                return (
+                  <>
+                    <h1>Commit {sha.slice(0, 12)}</h1>
+                    <p>
+                      This commit is not in the list of missing fixes, but you can still ask about
+                      it. <a href={commitUrl(sha)}>View the commit</a>
+                    </p>
+                    <Ask key={sha} sha={sha} />
+                  </>
                 );
               if (sha)
                 return (
