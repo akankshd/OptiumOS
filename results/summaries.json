@@ -977,6 +977,90 @@
   "2e7ed5f5e69b6fe93dd3c6b651d041e0a7a456d1": {
    "what": "It stores advertised PHYs in hci_conn using extended advertising reports and uses them to narrow down scanned PHYs during connection creation. This reduces the time needed to find and connect to peers.",
    "risk": "The commit message does not state what could happen without this fix."
+  },
+  "cc0b0a62cbdec439eb67fd94dd6e7e2c061c62eb": {
+   "what": "A concurrent task could open and close an RFCOMM TTY device while it was still being added, causing the device to be freed prematurely and triggering a slab-use-after-free error. The fix holds an extra tty_port reference during initialization and handles the failure path safely using an atomic bit check.",
+   "risk": "Kernel memory corruption or crash due to a use-after-free."
+  },
+  "645ee6b176c958579cff1c783413d5cff65c8197": {
+   "what": "Certain debugfs file operations in the hci_vhci driver lacked a module owner pointer, allowing the module to be unloaded while userspace still held an open file descriptor. The fix sets .owner = THIS_MODULE on the file operations structures so debugfs properly pins the module until all file descriptors are closed.",
+   "risk": "A kernel page fault and crash when accessing unmapped memory after unloading the module."
+  },
+  "381a0925c556a8d91a80a9b9e3e86651d60ffee3": {
+   "what": "Rebinding an HCI socket raced with monitor control replay and device detachment because the device pointer was cleared and references were dropped without proper locking serialization. The fix takes hci_sk_list.lock for writing when clearing the device pointer and resetting socket state to ensure readers finish before detachment.",
+   "risk": "A NULL pointer dereference or use-after-free crash."
+  },
+  "08e90633377f1b2567ab5ad6810b74c552246a07": {
+   "what": "When RFCOMM TTY device registration failed, dev->tty_dev remained NULL, but closing the device later caused rfcomm_dev_shutdown() to use dev->tty_dev without checking it. The fix adds a check for a NULL dev->tty_dev in rfcomm_dev_shutdown() so it only operates on successfully registered devices.",
+   "risk": "A NULL pointer dereference kernel crash."
+  },
+  "f4845ab191a4f686a5da481fbba90ed73bb693b0": {
+   "what": "ACL and LE schedulers accessed channel packet queues without protection against concurrent channel deletion, leading to a race where a channel could be freed while being used. The fix holds the device mutex across channel selection and transmission in both schedulers to properly serialize them with channel teardown.",
+   "risk": "A slab-use-after-free kernel error and crash."
+  },
+  "2d696c1ed3468dcb62578a3911e687110d463520": {
+   "what": "Two different paths could independently drop the initial tty_port reference for RFCOMM_RELEASE_ONHUP devices because the release path tested the ownership bit separately from the install path setting it. The fix uses test_and_set_bit() in both paths so that only the caller changing the ownership state drops the initial reference.",
+   "risk": "A slab-use-after-free error when the same reference is dropped multiple times and the port is freed prematurely."
+  },
+  "8ed67535fdff40ca652bcd4ac7da68d11d01bd34": {
+   "what": "Inquiry cache updates and lookups ran under different locks without proper synchronization, allowing an ioctl to flush and free cache entries while worker functions were reading them. The fix holds hdev->lock across each lookup and its resulting reads.",
+   "risk": "A slab-use-after-free kernel crash."
+  },
+  "1a572db43c057566771b485598ad2e66cb390821": {
+   "what": "Fragmented ISO packets were queued without holding the queue lock, allowing the transmit worker to concurrently remove packets and cause a race condition. The fix holds the queue lock across the entire fragment batch to serialize insertions against dequeues.",
+   "risk": "A slab-use-after-free error and memory corruption."
+  },
+  "024e05f73a4c1263d031614bc36700ec135eecb4": {
+   "what": "During enhanced SCO setup, the worker thread accessed a connection's ACL parent without holding the device lock, allowing the parent to be unlinked and freed concurrently. The fix holds hci_dev_lock() across the codec switch and parent accesses.",
+   "risk": "A slab-use-after-free crash."
+  },
+  "46f8ffd0a1f1eb6cbc94946a92c11ef601e228a1": {
+   "what": "The RFCOMM getsockopt handler allowed socket operations on a disconnected socket with deferred setup enabled, even after the underlying session had been torn down and set to NULL. The fix restricts the exception state and checks that a session is actually present before following it.",
+   "risk": "A NULL pointer dereference crash."
+  },
+  "ca18ee413a7cb6f09885778039225e58bae0d607": {
+   "what": "When socket allocation fails during Bluetooth ISO connection setup, the error path forgets to release a held reference to the parent socket. The fix adds the missing reference drop on that error path.",
+   "risk": "A parent socket reference and the socket itself would be leaked."
+  },
+  "d0795cfd6f655f4de84868a4f4bb41a03f037b3d": {
+   "what": "The vendor codec count length was read without verifying if the data actually exists in the packet reply. The fix uses skb_pull_data() to properly validate and consume each codec header first.",
+   "risk": "Reading beyond the end of the packet data buffer could occur."
+  },
+  "1c12c3117639e78940959d956519c758c57d0849": {
+   "what": "The driver used an asynchronous work cancellation function, allowing work to keep running and access data structures after they were freed during disconnect. The fix switches to a synchronous work cancellation and reorders it to prevent race conditions.",
+   "risk": "A use-after-free bug could occur, leading to kernel instability or crashes."
+  },
+  "4ef05db5b08b176a551b4a6287372045998806b0": {
+   "what": "L2CAP connection request handling left the channel mode at an incorrect default value and failed to limit deferred channels or check duplicates. The fix explicitly sets the correct channel mode and adds checks with a warning instead of performing an out-of-bounds write.",
+   "risk": "It could result in an incorrect protocol response and a stack out-of-bounds write."
+  },
+  "57938bbdb9bf7fd41cbd5cd509ec10c4b22bec18": {
+   "what": "A work item for powering on the device was queued before its required internal structures and locks were fully initialized. The fix reorders the initialization steps and work queue triggering so that everything is fully set up before asynchronous tasks can access them.",
+   "risk": "The kernel could attempt to use an uninitialized mutex, triggering a debug warning and lock failure."
+  },
+  "fa0ad2d277c7adead61d1c22411c55cea6990c2a": {
+   "what": "The driver rounded up the transmission packet size for the SDIO block size but passed the original buffer size, causing the controller to read uninitialized memory past the packet. The fix computes the padded length up front, ensures proper tailroom, and zero-fills the padding.",
+   "risk": "The controller could read uninitialized memory and potentially extend past the end of the buffer over the SDIO bus."
+  },
+  "59eecbe2f2f38d8f3e1104bd11da97f9a2c58998": {
+   "what": "Discovery state variables were read and written without locking, allowing a race condition where the UUID count is non-zero but the pointer is NULL. The fix wraps these operations with discovery locks and ensures the count is only assigned after successful memory allocation.",
+   "risk": "A null pointer dereference kernel panic could occur."
+  },
+  "ca2c4c26498643f421d35ffe258fafbd3ed461c3": {
+   "what": "Socket options accessed connection fields after the underlying connection had already been deleted. The fix adds checks to ensure the connection is still alive and holds the channel lock during socket option handling.",
+   "risk": "A use-after-free crash could occur when accessing deleted connection data."
+  },
+  "0079e1a944634ab2dc1c7cdec1144486d096407e": {
+   "what": "Supported features parsing accepted an unvalidated event prefix length from controller responses without checking if the response was long enough. The fix rejects responses that are too short for the prefix they declare.",
+   "risk": "The kernel could copy unrequested bytes from past the end of the response packet buffer."
+  },
+  "3c742feda8fcabf741a17bcf668b63c8f606f9c5": {
+   "what": "Cancelled mesh send commands were queued without a destroy callback, causing them to be left unfreed when cleared or unregistered. The fix frees the command using a destroy callback.",
+   "risk": "Command entries and their associated socket references would be leaked, preventing the socket from ever being released."
+  },
+  "a518b9a9ef6ee3b18ecdf6ba5360c608aaf969e9": {
+   "what": "A Bluetooth channel could accept connection responses too early and match the wrong channel by identifier. The fix ensures connection responses are only accepted while the request is outstanding and restricts identifier matching to those channels.",
+   "risk": "A channel could become connected without completing the required security checks."
   }
  }
 }
