@@ -1,0 +1,387 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3f6fa, #131a24);
+  --panel: light-dark(#ffffff, #1b2431);
+  --ink: light-dark(#17212e, #e6ecf4);
+  --quiet: light-dark(#52606f, #9dabbc);
+  --line: light-dark(#cfd8e3, #33404f);
+  --rail: light-dark(#17212e, #c3cfdd);
+  --accent: light-dark(#1f56c4, #8ab0ff);
+  --clean: light-dark(#0b7a5c, #4cc9a0);
+  --conflict: light-dark(#b8480b, #ff9d5c);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.55 "IBM Plex Sans", system-ui, sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.site,
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.site {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+}
+
+.site .name {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.site nav a[aria-current] {
+  color: var(--ink);
+  text-decoration-thickness: 3px;
+}
+
+main {
+  padding-bottom: 5rem;
+}
+
+h1 {
+  max-width: 24ch;
+  margin: 2rem 0 1rem;
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.detail h1 {
+  max-width: 32ch;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+}
+
+h2 {
+  margin: 2.75rem 0 0.5rem;
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+p,
+li {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.lede {
+  font-size: 1.125rem;
+}
+
+.small,
+.count,
+figcaption {
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  background: var(--panel);
+  border-left: 4px solid var(--conflict);
+}
+
+/* The two branches, with a broken link for each missing fix */
+
+.rails {
+  margin: 2rem 0;
+}
+
+.rails svg {
+  display: block;
+  width: 100%;
+  min-height: 130px;
+  overflow: visible;
+}
+
+.rails .rail {
+  stroke: var(--rail);
+  stroke-width: 4;
+}
+
+.rails .year line {
+  stroke: var(--line);
+}
+
+.rails .year text {
+  fill: var(--quiet);
+  font-size: 18px;
+}
+
+.link .hit {
+  stroke: transparent;
+  stroke-width: 10;
+}
+
+.link .drop {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.link circle {
+  fill: currentColor;
+  stroke: var(--page);
+  stroke-width: 2;
+}
+
+.link:hover .drop {
+  stroke-width: 5;
+}
+
+.clean {
+  color: var(--clean);
+}
+
+.conflict,
+.error {
+  color: var(--conflict);
+}
+
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.key {
+  color: var(--quiet);
+}
+
+.key::before {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--clean);
+  content: "";
+}
+
+.key.conflict::before {
+  background: var(--conflict);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.filters .search {
+  grid-column: span 2;
+}
+
+.filters label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+input,
+select,
+button {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--quiet);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.fixes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fixes li {
+  max-width: none;
+  border-top: 1px solid var(--line);
+}
+
+.fixes a {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0.15rem 0.5rem;
+  padding: 0.8rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.fixes a:hover .subject {
+  text-decoration: underline;
+}
+
+.score {
+  grid-row: span 2;
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1rem;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.status::before {
+  margin-right: 0.35em;
+  content: "✓";
+}
+
+.status.conflict::before,
+.status.error::before {
+  content: "✕";
+}
+
+.severity.security {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.command button {
+  width: auto;
+  cursor: pointer;
+}
+
+code,
+pre {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+pre {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  line-height: 1.5;
+}
+
+pre.message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+pre .added {
+  color: var(--clean);
+}
+
+pre .removed {
+  color: var(--conflict);
+}
+
+pre .marker {
+  font-weight: 700;
+  background: var(--line);
+}
+
+.scroll {
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail table {
+  max-width: 30rem;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+.absent {
+  color: var(--quiet);
+}
+
+.scores td {
+  min-width: 6.5rem;
+}
+
+.scores .bar {
+  display: block;
+  height: 6px;
+  margin-top: 0.3rem;
+  background: var(--quiet);
+  border-radius: 0 3px 3px 0;
+  opacity: 0.5;
+}
+
+.scores .ours th,
+.scores .ours td {
+  font-weight: 600;
+}
+
+.scores .ours .bar {
+  background: var(--accent);
+  opacity: 1;
+}
