@@ -12,15 +12,17 @@ min_free_gb = 40
 url = "https://chromium.googlesource.com/chromiumos/third_party/kernel"
 branch = "chromeos-6.6"
 
-# Where the fixes come from.
+# Where the fixes come from. This is the GitHub mirror because git.kernel.org does not
+# support --filter=blob:none, so fetching from it downloads every version of every file.
 [source]
-url = "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git"
+url = "https://github.com/torvalds/linux.git"
 branch = "master"
 
 # Used as the target if the ChromeOS server is unreachable. Always fetched, so
-# later milestones can tell stable merges apart from individual picks.
+# later milestones can tell stable merges apart from individual picks. Also a mirror,
+# run by the stable maintainer, for the same reason.
 [stable]
-url = "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git"
+url = "https://github.com/gregkh/linux.git"
 branch = "linux-6.6.y"
 
 [vulns]
