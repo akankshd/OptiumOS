@@ -1,0 +1,100 @@
+{
+ "target_sha": "537169c8d79e523ff0d96b145397cd72ee46c9db",
+ "results": [
+  {
+   "sha": "cc0b0a62cbdec439eb67fd94dd6e7e2c061c62eb",
+   "subject": "Bluetooth: RFCOMM: Fix slab-use-after-free in rfcomm_dev_add()",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "645ee6b176c958579cff1c783413d5cff65c8197",
+   "subject": "Bluetooth: hci_vhci: Pin module for debugfs file operations",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "381a0925c556a8d91a80a9b9e3e86651d60ffee3",
+   "subject": "Bluetooth: hci_sock: Serialize dead-device detachment",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "08e90633377f1b2567ab5ad6810b74c552246a07",
+   "subject": "Bluetooth: RFCOMM: Fix NULL tty_dev dereference in rfcomm_dev_shutdown",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "f4845ab191a4f686a5da481fbba90ed73bb693b0",
+   "subject": "Bluetooth: hci_core: Serialize ACL scheduling with channel deletion",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "2d696c1ed3468dcb62578a3911e687110d463520",
+   "subject": "Bluetooth: RFCOMM: Fix initial port reference race",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "8ed67535fdff40ca652bcd4ac7da68d11d01bd34",
+   "subject": "Bluetooth: hci_sync: Fix inquiry cache use-after-free",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "1a572db43c057566771b485598ad2e66cb390821",
+   "subject": "Bluetooth: hci_core: Serialize fragmented ISO packet queueing",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "024e05f73a4c1263d031614bc36700ec135eecb4",
+   "subject": "Bluetooth: hci_conn: Lock parent access during enhanced SCO setup",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "46f8ffd0a1f1eb6cbc94946a92c11ef601e228a1",
+   "subject": "Bluetooth: RFCOMM: fix NULL dereference of dlc->session in RFCOMM_CONNINFO",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "9a10987a2f160a44a638c9a35994ca6e3089696e",
+   "subject": "Bluetooth: hci_sync: Serialize local codec list cleanup",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "759c185d0bbdb131357408f50b8735e04ed3caff",
+   "subject": "Bluetooth: RFCOMM: serialize security confirmation handling",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "45a25a1bfd267d9e420119a48e5291d7882395df",
+   "subject": "Bluetooth: hci_qca: clear qca_memdump when discarding dump packets",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "1f2ac56137c51be0601e18a163d817e02a15913f",
+   "subject": "Bluetooth: L2CAP: Keep recvmsg from resuming a closed channel",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  },
+  {
+   "sha": "eeca795cec6d9c6c193c2c1bd0cb26cde44f9fc3",
+   "subject": "Bluetooth: hci_qca: fix use-after-free in ibs debugfs files",
+   "status": "compiled",
+   "detail": "Built with x86 defconfig plus Bluetooth."
+  }
+ ],
+ "boot": {
+  "status": "failed",
+  "detail": "\u001bc\u001b[?7l\u001b[2J\u001b[0mSeaBIOS (version 1.17.0-debian-1.17.0-1ubuntu1)\n\n\niPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+3EFC8BD0+3EF08BD0 CA00\nPress Ctrl-B to configure iPXE (PCI 00:03.0)...\n                                                                               \n\n\nBooting from ROM..\u001bc\u001b[?7l\u001b[2J\u001b[0m.\n",
+  "patches": 15
+ }
+}
