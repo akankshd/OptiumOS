@@ -56,6 +56,18 @@ compared with what reached the branch in the following 180 days.
 - Weights tuned on the earlier dates scored 87.5% precision at 10 on the later dates, against
   86.3% for the original weights. The gain is small, so the original weights are still the default.
 
+**AI explanations:** Gemini 3.5 Flash-Lite was given 15 real conflicts: 5 current ones, and 10 that
+engineers later solved. No person has reviewed its answers.
+
+| Fix date | Conflicts | Valid answers | Diffs that apply | AI similarity | Original fix similarity |
+|---|---|---|---|---|---|
+| Up to 2026-03-31 | 1 | 1 | 1 of 1 | 90.0% (1 compared) | 100.0% |
+| After 2026-03-31 | 14 | 14 | 3 of 12 | 81.5% (8 compared) | 100.0% |
+
+Similarity compares changed lines with the engineer's backport. The last column scores the original
+fix copied without changes, and it wins. So the AI's patches are not reliable, and its
+explanations still need checking. The model may have seen fixes from before its March 2026 training cutoff.
+
 ## What the numbers do not say
 
 - **The ranking lead is modest.** Most listed fixes were backported eventually, so even random

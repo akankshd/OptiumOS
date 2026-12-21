@@ -225,8 +225,9 @@ function ExplanationResults({ data }: { data: Explanations }) {
     <>
       <p>
         {data.model} may have seen older fixes during training, so newer fixes are the fairer test.
-        Similarity compares its suggested change with the engineer's. These answers have not been
-        reviewed by a person.
+        Similarity compares changed lines with the engineer's backport. The last column scores the
+        original fix, copied without any changes, so the AI only adds value where it beats that.
+        These answers have not been reviewed by a person.
       </p>
       <div className="scroll">
         <table>
@@ -236,7 +237,8 @@ function ExplanationResults({ data }: { data: Explanations }) {
               <th scope="col">Conflicts</th>
               <th scope="col">Valid answers</th>
               <th scope="col">Diffs that apply</th>
-              <th scope="col">Similarity</th>
+              <th scope="col">AI similarity</th>
+              <th scope="col">Original fix similarity</th>
             </tr>
           </thead>
           <tbody>
@@ -252,6 +254,7 @@ function ExplanationResults({ data }: { data: Explanations }) {
                   {percent(group.mean_similarity)}
                   {group.compared_with_engineer > 0 && ` (${group.compared_with_engineer} compared)`}
                 </td>
+                <td>{percent(group.mean_original_similarity)}</td>
               </tr>
             ))}
           </tbody>

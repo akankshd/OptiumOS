@@ -1,9 +1,10 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 from test_find_and_replay import MARCH, world  # noqa: F401
 
-from optiumos import analyze, explain_run, explainer, fetch
+from optiumos import analyze, explain_run, explainer, fetch, gitrepo
 from optiumos.history import History
 
 GOOD = {
@@ -106,11 +107,36 @@ def test_replayed_answers_are_compared_and_grouped(conflict):
     config, details = conflict
     provider = FakeProvider(json.dumps({**GOOD, "suggested_change": "-local\n+fixed\n"}))
     engine = explainer.Explainer(config, provider)
-    solved = {**details, "kind": "replay", "engineer_diff": "-local\n+fixed\n"}
+    solved = {
+        **details,
+        "kind": "replay",
+        "engineer_diff": "-local\n+fixed\n",
+        "original_similarity": 0.5,
+    }
     records = explain_run.explain(engine, [solved])
 
     assert records[0]["similarity"] == 1.0
     assert "prompt" not in records[0]
     groups = explain_run.summarize(records, "2024-01-31")
     assert groups["after_training_cutoff"]["conflicts"] == 1
+    assert groups["after_training_cutoff"]["mean_original_similarity"] == 0.5
     assert groups["before_training_cutoff"]["conflicts"] == 0
+
+
+def test_raw_tabs_inside_the_diff_are_accepted():
+    text = json.dumps({**GOOD, "suggested_change": "TAB"}).replace("TAB", "+\tfixed")
+    assert explainer.parse_answer(text)["suggested_change"] == "+\tfixed"
+
+
+def test_renamed_files_are_read_by_their_target_name(monkeypatch):
+    target = {"old.c": "code"}
+
+    def read(*args, **_):
+        name = args[-1].split(":")[1]
+        if name not in target:
+            raise gitrepo.GitError("missing")
+        return target[name]
+
+    monkeypatch.setattr(gitrepo, "run_git", read)
+    fix = SimpleNamespace(files=["new.c"], result=SimpleNamespace(files=["old.c"]))
+    assert explainer.read_target_files(None, "tip", fix) == {"old.c": "code\n"}

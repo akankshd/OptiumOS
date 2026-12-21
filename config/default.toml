@@ -41,12 +41,12 @@ lookback_days = 90      # consider fixes that reached mainline this long before 
 answer_days = 180       # count backports that landed this long after T
 
 [llm]
-model = "gemini-3.6-flash"
+model = "gemini-3.5-flash-lite"
 summary_model = "gemini-3.5-flash-lite"
 api_key_variable = "GEMINI_API_KEY"
-training_cutoff = "2026-03-31"   # from Google's model card for Gemini 3.6 Flash
+training_cutoff = "2026-03-31"   # from Google's model card for Gemini 3.5 Flash-Lite
 max_conflicts = 20
 max_dollars = 5.0
-# List prices from January 2027. The free tier costs nothing.
-dollars_per_million_input = 1.5
-dollars_per_million_output = 7.5
+# List prices from the model card. The free tier costs nothing.
+dollars_per_million_input = 0.3
+dollars_per_million_output = 2.5

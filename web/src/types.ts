@@ -106,6 +106,7 @@ export interface ExplanationGroup {
   diffs_that_apply: number;
   compared_with_engineer: number;
   mean_similarity: number | null;
+  mean_original_similarity: number | null;
 }
 
 export interface Explanations {

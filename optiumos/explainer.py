@@ -133,7 +133,8 @@ def build_prompt(repo: Path, fix: RankedFix, target_files: dict[str, str]) -> st
 
 def read_target_files(repo: Path, target: str, fix: RankedFix) -> dict[str, str]:
     files = {}
-    for name in fix.files:
+    # A file can have different names in the fix and in the target.
+    for name in dict.fromkeys([*fix.files, *fix.result.files]):
         try:
             files[name] = (
                 gitrepo.run_git("cat-file", "blob", f"{target}:{name}", repo=repo, download=True)
@@ -170,7 +171,7 @@ def conflict_lines(hunks: str, lines: list[str]) -> list[int]:
 def parse_answer(text: str) -> dict:
     """Check the model's JSON. Raises ExplainerError if anything is not as requested."""
     try:
-        answer = json.loads(text)
+        answer = json.loads(text, strict=False)  # diffs often contain raw tabs
     except json.JSONDecodeError as error:
         raise ExplainerError(f"not valid JSON: {error}") from None
     expected = {

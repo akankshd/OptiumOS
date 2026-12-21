@@ -41,18 +41,20 @@ def collect(config: Config, history: History, current: list[RankedFix], dates: l
             room[newer] -= 1
             seen.add(sha)
             engineer = backports[sha].target_commit
+            original_diff, engineer_diff = (
+                gitrepo.run_git("show", "--format=", "--no-renames", c, repo=history.repo, download=True)
+                for c in (sha, engineer)
+            )
             records.append(
                 {
                     **describe(history, history.target_at(when), fix),
                     "kind": "replay",
                     "replay_date": when.date().isoformat(),
                     "engineer_commit": engineer,
-                    "engineer_diff": gitrepo.run_git(
-                        "show", "--format=", "--no-renames", engineer,
-                        repo=history.repo, download=True,
-                    ),
+                    "engineer_diff": engineer_diff,
+                    "original_similarity": replay.similarity(original_diff, engineer_diff),
                 }
-            )  # fmt: skip
+            )
     return records
 
 
@@ -92,15 +94,20 @@ def explain(engine: Explainer, conflicts: list[dict]) -> list[dict]:
 def summarize_group(records: list[dict]) -> dict:
     answered = [r for r in records if "error" not in r]
     diffs = [r for r in answered if r["suggested_change"]]
-    scores = [r["similarity"] for r in records if "similarity" in r]
+    compared = [r for r in records if "similarity" in r]
     return {
         "conflicts": len(records),
         "valid_answers": len(answered),
         "suggested_diffs": len(diffs),
         "diffs_that_apply": sum(bool(r["diff_applies"]) for r in diffs),
-        "compared_with_engineer": len(scores),
-        "mean_similarity": round(sum(scores) / len(scores), 4) if scores else None,
+        "compared_with_engineer": len(compared),
+        "mean_similarity": mean([r["similarity"] for r in compared]),
+        "mean_original_similarity": mean([r["original_similarity"] for r in compared]),
     }
+
+
+def mean(scores: list[float]) -> float | None:
+    return round(sum(scores) / len(scores), 4) if scores else None
 
 
 def summarize(records: list[dict], cutoff: str) -> dict:
