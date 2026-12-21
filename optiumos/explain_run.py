@@ -42,7 +42,9 @@ def collect(config: Config, history: History, current: list[RankedFix], dates: l
             seen.add(sha)
             engineer = backports[sha].target_commit
             original_diff, engineer_diff = (
-                gitrepo.run_git("show", "--format=", "--no-renames", c, repo=history.repo, download=True)
+                gitrepo.run_git(
+                    "show", "--format=", "--no-renames", c, repo=history.repo, download=True
+                )
                 for c in (sha, engineer)
             )
             records.append(
