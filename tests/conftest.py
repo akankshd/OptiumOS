@@ -47,4 +47,6 @@ def config(tmp_path) -> Config:
         name: Remote(name, make_server(tmp_path / name, branch), branch)
         for name, branch in branches.items()
     }
-    return Config(data_dir=tmp_path / "data", min_free_gb=1, subsystem=["net"], **remotes)
+    return Config(
+        data_dir=tmp_path / "data", min_free_gb=1, subsystem=["net"], weights={}, **remotes
+    )

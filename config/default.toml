@@ -1,5 +1,4 @@
 # Default settings. Pass --config to use a different file.
-# Ranking weights are added in M1 and replay dates in M2, with the code that reads them.
 
 subsystem = ["net/bluetooth", "drivers/bluetooth", "include/net/bluetooth"]
 
@@ -28,3 +27,24 @@ branch = "linux-6.6.y"
 [vulns]
 url = "https://git.kernel.org/pub/scm/linux/security/vulns.git"
 branch = "master"
+
+[weights]
+cc_stable = 3
+cve = 4
+serious_bug = 2
+crash_report = 2
+small_diff = 1
+clean = 1
+
+[replay]
+lookback_days = 90      # consider fixes that reached mainline this long before T
+answer_days = 180       # count backports that landed this long after T
+
+[llm]
+model = "gemini-3.1-pro-preview"
+api_key_variable = "GEMINI_API_KEY"
+training_cutoff = "2025-01-31"   # Google documents January 2025 for the Gemini 3 family
+max_conflicts = 20
+max_dollars = 5.0
+dollars_per_million_input = 2.0
+dollars_per_million_output = 12.0
